@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <sstream>
+#include <fstream>
 #include <optional>
 #include "log.h"
 
@@ -21,5 +22,17 @@ class JsonUtil {
         static std::optional<std::string> serialize(const Json::Value& val, bool styled = false);
         static std::optional<Json::Value> unserialize(const std::string& input);
 };
+
+ class FileUtil { 
+        public:
+            static bool read(const std::string& filename, std::string& body);
+            static bool write(const std::string& filename, const std::string& body);
+    };
+
+    class SplitUtil {
+        public:
+            static size_t split(const std::string& src, const std::string& sep, std::vector<std::string>& dst);
+    };
+
 
 } // namespace ssy_util

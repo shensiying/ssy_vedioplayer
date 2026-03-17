@@ -36,4 +36,69 @@ std::optional<Json::Value> JsonUtil::unserialize(const std::string& input) {
 }
 
 
+bool FileUtil::read(const std::string& filename, std::string& body) {
+    std::ifstream ifs;
+    ifs.open(filename, std::ios::in | std::ios::binary);
+    if (ifs.is_open() == false) {
+        ERR("打开文件失败: {}", filename);
+        return false;
+    }
+
+    ifs.seekg(0, std::ios::end);
+    size_t flen = ifs.tellg();
+    ifs.seekg(0, std::ios::beg);
+    body.resize(flen);
+    ifs.read(&body[0], flen);
+    if (ifs.good() == false) {
+        ERR("读取文件数据失败: {}", filename);
+        ifs.close();
+        return false;
+    }
+    ifs.close();
+
+    return true;
+}
+
+
+bool FileUtil::write(const std::string& filename, const std::string& body) {
+    std::ofstream ofs;
+    ofs.open(filename, std::ios::out | std::ios::binary | std::ios::trunc);
+    if (ofs.is_open() == false) {
+        ERR("打开文件失败: {}", filename);
+        return false;
+    }
+    ofs.write(body.c_str(), body.size());
+    if (ofs.good() == false) {
+        ERR("写入文件数据失败: {}", filename);
+        ofs.close();
+        return false;
+    }
+    ofs.close();
+        
+    return true;
+}
+
+size_t SplitUtil::split(const std::string& src, const std::string& sep, std::vector<std::string>& dst) {
+    size_t pos, idx = 0;
+    while(1) {
+        pos = src.find(sep, idx);
+        if (pos == std::string::npos) {
+            break;
+        }
+        // 1,2,3,,5
+        if (pos == idx) {
+            idx = pos + sep.size();
+            continue;
+        }
+        dst.push_back(src.substr(idx, pos - idx));
+        idx = pos + sep.size();
+    }
+    // 1,2,3,4
+    if (idx < src.size()) {
+        dst.push_back(src.substr(idx));
+    }
+    return dst.size();
+}
+
+
 } // namespace ssy_util
