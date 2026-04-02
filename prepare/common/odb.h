@@ -17,5 +17,5 @@ namespace ssy_odb {
     class DBFactory {
         public:
             static std::shared_ptr<odb::database> mysql(const mysql_settings& settings);
-    };
+    }; 
 }
