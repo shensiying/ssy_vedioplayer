@@ -61,7 +61,7 @@ namespace ssy_elastic {
     class Array: public Base {
         public:
             using ptr = std::shared_ptr<Array>;
-
+ 
             Array(const std::string& key);
             std::shared_ptr<Object> newObject(const std::string& key);
             std::shared_ptr<Array> newArray(const std::string& key);
@@ -97,6 +97,7 @@ namespace ssy_elastic {
             Analyzer::ptr analyzer();
     };
 
+    // 分词器设置
     class Settings : public Object {
         public:
             using ptr = std::shared_ptr<Settings>;
@@ -104,9 +105,190 @@ namespace ssy_elastic {
             Analysis::ptr analysis();
     };
 
+    // 字段
+    class Field : public Object {
+        public:
+            using ptr = std::shared_ptr<Field>;
+
+            Field(const std::string& key);
+            void type(const std::string& type);   // 字段类型
+            void boost(double boost);             // 字段权重
+            void index(bool flag);                // 是否索引
+            void analyzer(const std::string& analizer_name); // 分词器
+    };
+
+    // 定义索引中所有具体字段的映射规则
+    class Properties : public Object {
+        public:
+            using ptr = std::shared_ptr<Properties>;
+
+            Properties();
+            Field::ptr field(const std::string& field_name);
+    };
+
+    // 映射
+    class Mappings : public Object {
+        public:
+            using ptr = std::shared_ptr<Mappings>;
+            Mappings();
+            Properties::ptr properties();
+            void dynamic(bool flag);      // 是否动态添加字段
+    };
+
+    // 单字段精确匹配
+    class Term : public Object {
+        public:
+            using ptr = std::shared_ptr<Term>;
+            
+            Term(const std::string& field_name);
+            template<typename T>
+            void setValue(const T& value) {
+                this->add(_field, value);
+            }
+        private:
+            std::string _field;
+    };
+
+    // 多字段精确匹配
+    class Terms : public Object {
+        public:
+            using ptr = std::shared_ptr<Terms>;
+
+            Terms(const std::string& field_name);
+
+            template<typename T>
+            void setValue(const T& value) {
+                this->append(_field, value);
+            }
+
+        private:
+            std::string _field;
+    };
+
+    // 单字段模糊匹配
+    class Match : public Object {
+        public:
+            using ptr = std::shared_ptr<Match>;
+
+            Match(const std::string& field_name);
+
+            template<typename T>
+            void setValue(const T& value) {
+                this->add(_field, value);
+            }
+
+        private:
+            std::string _field;
+    };
+
+    // 多字段模糊匹配
+    class MultiMatch : public Object {
+        public:
+            using ptr = std::shared_ptr<MultiMatch>;
+
+            MultiMatch();
+            void appendField(const std::string& field_name);
+            
+            template<typename T>
+            void setQuery(const T &query) {
+                this->add("query", query);
+            }
+    };
+
+    class Range : public Object {
+        public:
+            using ptr = std::shared_ptr<Range>;
+            Range(const std::string &field);
+            template<typename T>
+            void setRange(const T &gt, const T& lt) {
+                _sub->add("gt", gt);
+                _sub->add("lt", lt);
+            }
+        private:
+            Object::ptr _sub;
+    };
+
+    class QObject : public Object {
+        public:
+            using ptr = std::shared_ptr<QObject>;
+            QObject(const std::string &key);
+            Term::ptr term(const std::string& field_name);     //创建一个term子对象
+            Terms::ptr terms(const std::string& field_name);   //创建一个terms子对象
+            Match::ptr match(const std::string& field_name);   //创建一个match子对象
+            MultiMatch::ptr multi_match();                     //创建一个multi_match子对象
+            Range::ptr range(const std::string& field_name);   //创建一个range子对象
+    };
+
+    class QArray : public Array {
+        public:
+            using ptr = std::shared_ptr<QArray>;
+            QArray(const std::string& key);
+            Term::ptr term(const std::string& field_name);
+            Terms::ptr terms(const std::string& field_name);
+            Match::ptr match(const std::string& field_name);
+            MultiMatch::ptr multi_match(); 
+            Range::ptr range(const std::string& field_name);
+    };
+
+    class Must : public QArray {
+        public:
+            using ptr = std::shared_ptr<Must>;
+
+            Must();
+    };
+
+    class Should : public QArray {
+        public:
+            using ptr = std::shared_ptr<Should>;
+
+            Should();
+    };
+
+    class MustNot : public QArray {
+        public:
+            using ptr = std::shared_ptr<MustNot>;
+
+            MustNot();
+    };
+
+    class QBool : public QObject {
+        public:
+            using ptr = std::shared_ptr<QBool>;
+            QBool();
+            Must::ptr must();
+            Should::ptr should();
+            MustNot::ptr must_not();
+            void minimum_should_match(size_t count);
+    };
+
+    class Query : public QObject {
+        public:
+            using ptr = std::shared_ptr<Query>;
+            Query();
+            void match_all();
+            QBool::ptr qbool();
+            Must::ptr must();
+            Should::ptr should();
+            MustNot::ptr must_not();
+    };
+
+    class Searcher : public Object{
+        public:
+            Searcher(const std::string& index_name);
+            Query::ptr query();
+    };
 
 
+    class Indexer : public Object{
+        public:
+            using ptr = std::shared_ptr<Indexer>;
 
+            Indexer(const std::string& index_name);
+            Settings::ptr settings();
+            Tokenizer::ptr tokenizer(const std::string& tokenizer_name);
+            Mappings::ptr mappings();
+            Field::ptr field(const std::string& field_name);
+    };
 
 
 } // namespace

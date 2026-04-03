@@ -34,6 +34,7 @@ namespace ssy_elastic {
         this->addElement(sub);
         return sub;
     }
+
     std::shared_ptr<Array> Object::newArray(const std::string& key) {
         Array::ptr array;
         array = this->getElement<Array>(key);
@@ -149,5 +150,306 @@ namespace ssy_elastic {
         this->addElement(analysis);
         return analysis;
     }
+
+    Field::Field(const std::string &key)
+        : Object(key) {
+        this->type("text");
+    }
+    void Field::type(const std::string& type) {
+        this->add("type", type);
+    }
+    void Field::boost(double boost) {
+        this->add("boost", boost);
+    }
+    void Field::index(bool flag) {
+        this->add("index", flag);
+    }
+    void Field::analyzer(const std::string& analizer_name) {
+        this->add("analyzer", analizer_name);
+    }
+
+    Properties::Properties()
+        : Object("properties") {}
+
+    Field::ptr Properties::field(const std::string& field_name) {
+        Field::ptr field;
+        field = this->getElement<Field>(field_name);
+        if (field) {
+            return field;
+        }
+        field = std::make_shared<Field>(field_name);
+        this->addElement(field);
+        return field;
+    }
+
+    Mappings::Mappings()
+        : Object("mapping") {
+        this->dynamic(false);
+    }
+
+    void Mappings::dynamic(bool flag) {
+        this->add("dynamic", flag);
+    }
+    Properties::ptr Mappings::properties() {
+        Properties::ptr properties;
+        properties = this->getElement<Properties>("properties");
+        if (properties) {
+            return properties;
+        }
+        properties = std::make_shared<Properties>();
+        this->addElement(properties);
+        return properties;
+    }
+    
+    Term::Term(const std::string& field_name)
+        : Object("term")
+        , _field(field_name) {}
+
+    Terms::Terms(const std::string& field_name)
+        : Object("terms")
+        , _field(field_name) {}
+
+    Match::Match(const std::string& field_name)
+        : Object("match")
+        , _field(field_name) {}
+
+    MultiMatch::MultiMatch()
+        : Object("multi_match") {}
+
+    void MultiMatch::appendField(const std::string& field_name) { 
+        this->append("fields", field_name); 
+    }
+
+    Range::Range(const std::string& field_name)
+        : Object("range") {
+        _sub = std::make_shared<Object>(field_name);
+        this->addElement(_sub);
+    }
+
+    
+    QObject::QObject(const std::string& key)
+        : Object(key) {}
+
+    Term::ptr QObject::term(const std::string& field_name) {
+        Term::ptr term;
+        term = this->getElement<Term>("term");
+        if (term) {
+            return term;
+        }
+        term = std::make_shared<Term>(field_name);
+        this->addElement(term);
+        return term;
+    }
+
+    Terms::ptr QObject::terms(const std::string& field_name) {      
+        Terms::ptr terms;
+        terms = this->getElement<Terms>("terms");
+        if (terms) {
+            return terms;
+        }
+        terms = std::make_shared<Terms>(field_name);
+        this->addElement(terms);
+        return terms;
+    }
+
+    Match::ptr QObject::match(const std::string& field_name) {
+        Match::ptr match;
+        match = this->getElement<Match>("match");
+        if (match) {
+            return match;
+        }
+        match = std::make_shared<Match>(field_name);
+        this->addElement(match);
+        return match;
+    }
+
+    MultiMatch::ptr QObject::multi_match() {
+        MultiMatch::ptr multi_match;
+        multi_match = this->getElement<MultiMatch>("multi_match");
+        if (multi_match) {
+            return multi_match;
+        }
+        multi_match = std::make_shared<MultiMatch>();
+        this->addElement(multi_match);
+        return multi_match;
+    }
+
+    Range::ptr QObject::range(const std::string& field_name) {
+        Range::ptr range;
+        range = this->getElement<Range>("range");
+        if (range) {
+            return range;
+        }
+        range = std::make_shared<Range>(field_name);
+        this->addElement(range);
+        return range;
+    }
+
+    QArray::QArray(const std::string& key)
+        : Array(key) {}
+
+    Term::ptr QArray::term(const std::string& field_name) {
+        auto tmp = std::make_shared<Term>(field_name);
+        auto obj = this->newObject("");
+        obj->addElement(tmp);
+        return tmp;
+    }
+
+    Terms::ptr QArray::terms(const std::string& field_name) {
+        auto tmp = std::make_shared<Terms>(field_name);
+        auto obj = this->newObject("");
+        obj->addElement(tmp);
+        return tmp;
+    }
+
+    Match::ptr QArray::match(const std::string& field_name) {
+        auto tmp = std::make_shared<Match>(field_name);
+        auto obj = this->newObject("");
+        obj->addElement(tmp);
+        return tmp;
+    }
+
+    MultiMatch::ptr QArray::multi_match() {
+        auto tmp = std::make_shared<MultiMatch>();
+        auto obj = this->newObject("");
+        obj->addElement(tmp);
+        return tmp;
+    }
+
+    Range::ptr QArray::range(const std::string& field_name) {
+        auto tmp = std::make_shared<Range>(field_name);
+        auto obj = this->newObject("");
+        obj->addElement(tmp);
+        return tmp;
+    }
+
+    Must::Must()
+        : QArray("must") {}
+
+    Should::Should()
+        : QArray("should") {}
+
+    MustNot::MustNot()
+        : QArray("must_not") {}
+    
+    QBool::QBool()
+        : QObject("bool") {}
+
+    void QBool::minimum_should_match(size_t count) {
+        this->add("minimum_should_match", count);
+    }
+
+    Must::ptr QBool::must() {
+        Must::ptr tmp;
+        tmp = this->getElement<Must>("must");
+        if (tmp) {
+            return tmp;
+        }
+        tmp = std::make_shared<Must>();
+        this->addElement(tmp);
+        return tmp;
+    }
+
+    Should::ptr QBool::should() {
+        Should::ptr tmp;
+        tmp = this->getElement<Should>("should");
+        if (tmp) {
+            return tmp;
+        }
+        tmp = std::make_shared<Should>();
+        this->addElement(tmp);
+        return tmp;
+    }
+
+    MustNot::ptr QBool::must_not()  {
+        MustNot::ptr tmp;
+        tmp = this->getElement<MustNot>("must_not");
+        if (tmp) {
+            return tmp;
+        }
+        tmp = std::make_shared<MustNot>();
+        this->addElement(tmp);
+        return tmp;
+    }
+
+
+    Query::Query()
+        : QObject("query") {}
+
+    void Query::match_all() {
+        this->add("match_all", Json::Value(Json::ValueType::objectValue));
+    }
+
+    QBool::ptr Query::qbool()  {
+        QBool::ptr tmp;
+        tmp = this->getElement<QBool>("bool");
+        if (tmp) {
+            return tmp;
+        }
+        tmp = std::make_shared<QBool>();
+        this->addElement(tmp);
+        return tmp;
+    }
+    Must::ptr Query::must() {
+        return this->qbool()->must();
+    }
+    Should::ptr Query::should() {
+        return this->qbool()->should();
+    }
+    MustNot::ptr Query::must_not() {
+        return this->qbool()->must_not();
+    }
+
+
+    Searcher::Searcher(const std::string& index)
+        : Object("") {}
+
+    Query::ptr Searcher::query() {
+        Query::ptr query;
+        query = this->getElement<Query>("query");
+        if (query) {
+            return query;
+        }
+        query = std::make_shared<Query>();
+        this->addElement(query);
+        return query;
+    }
+
+
+    Indexer::Indexer(const std::string& index_name)
+        : Object(index_name) {}
+
+    Settings::ptr Indexer::settings() {
+        Settings::ptr settings;
+        settings = this->getElement<Settings>("settings");
+        if (settings) {
+            return settings;
+        }
+        settings = std::make_shared<Settings>();
+        this->addElement(settings);
+        return settings;
+    }
+
+    Tokenizer::ptr Indexer::tokenizer(const std::string& tokenizer_name) {
+        return this->settings()->analysis()->analyzer()->tokenizer(tokenizer_name);
+    }
+
+    Mappings::ptr Indexer::mappings() {
+        Mappings::ptr mappings;
+        mappings = this->getElement<Mappings>("mapping");
+        if (mappings) {
+            return mappings;
+        }
+        mappings = std::make_shared<Mappings>();
+        this->addElement(mappings);
+        return mappings;
+    }
+
+    Field::ptr Indexer::field(const std::string& field_name) {
+        return this->mappings()->properties()->field(field_name);
+    }
+
+
+
 
 } // namespace ssy_elastic
