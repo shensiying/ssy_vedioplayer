@@ -401,23 +401,41 @@ namespace ssy_elastic {
     }
 
 
-    Searcher::Searcher(const std::string& index)
-        : Object("") {}
 
-    Query::ptr Searcher::query() {
-        Query::ptr query;
-        query = this->getElement<Query>("query");
-        if (query) {
-            return query;
-        }
-        query = std::make_shared<Query>();
-        this->addElement(query);
-        return query;
+    Request::Request(const std::string& index, const std::string& type, const std::string& op, const std::string& id)
+        : _index(index)
+        , _type(type)
+        , _op(op)
+        , _id(id) {}
+
+    void Request::set_index(const std::string& index) { 
+        _index = index; 
+    }
+    void Request::set_type(const std::string& type) { 
+        _type = type; 
+    }
+    void Request::set_op(const std::string& op) { 
+        _op = op; 
+    }
+    void Request::set_id(const std::string& id) { 
+        _id = id; 
+    }
+    const std::string& Request::index() const { 
+        return _index; 
+    }
+    const std::string& Request::type() const { 
+        return _type; 
+    }
+    const std::string& Request::op() const { 
+        return _op; 
+    }
+    const std::string& Request::id() const { 
+        return _id; 
     }
 
-
-    Indexer::Indexer(const std::string& index_name)
-        : Object(index_name) {}
+    Indexer::Indexer(const std::string& index)
+        : Object("")
+        , Request(index, "_doc", "index", index) {}
 
     Settings::ptr Indexer::settings() {
         Settings::ptr settings;
@@ -448,6 +466,160 @@ namespace ssy_elastic {
     Field::ptr Indexer::field(const std::string& field_name) {
         return this->mappings()->properties()->field(field_name);
     }
+
+    Inserter::Inserter(const std::string& index_name, const std::string& id)
+        : Object("")
+        , Request(index_name, "_doc", "_insert", id) {}
+    
+    
+    Updater::Updater(const std::string& index_name, const std::string& id)
+        : Object("")
+        , Request(index_name, "_doc", "_update", id) {}
+    
+    Object::ptr Updater::doc() {
+        Object::ptr doc;
+        doc = this->getElement<Object>("doc");
+        if (doc) {
+            return doc;
+        }
+        doc = std::make_shared<Object>("doc");
+        this->addElement(doc);
+        return doc;
+    }
+    
+    Deleter::Deleter(const std::string& index_name, const std::string& id)
+        : Object("")
+        , Request(index_name, "_doc", "_delete", id) {}
+    
+    Searcher::Searcher(const std::string& index_name)
+        : Object("")
+        , Request(index_name, "_doc", "_search", "") {}
+    
+    Query::ptr Searcher::query() {
+        Query::ptr query;
+        query = this->getElement<Query>("query");
+        if (query) {
+            return query;
+        }
+        query = std::make_shared<Query>();
+        this->addElement(query);
+        return query;
+    }
+
+    void Searcher::size(size_t count) {
+        this->add("size", count);
+    }
+
+    void Searcher::from(size_t offset) {
+        this->add("from", offset);
+    }
+
+
+
+    ESClient::ESClient(const std::vector<std::string>& hosts)
+        : _client(std::make_shared<elasticlient::Client>(hosts)) {}
+
+    bool ESClient::create(const Indexer& idx) {
+        //1. 获取关键信息
+        std::string index_name = idx.index();
+        std::string index_type = idx.type();
+        std::string index_id = idx.id();
+        std::string index_body = idx.to_string();
+        //2. 发起请求
+        auto resp = _client->index(index_name, index_type, index_id, index_body);
+        //3. 收到响应，判断是否成功
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("创建索引失败: {}/{}/{}/{} - {}", index_name, index_type, index_id, index_body, resp.text);
+            return false;
+        }
+        return true;
+    }
+
+    bool ESClient::insert(const Inserter& ins) {
+        //1. 获取关键信息
+        std::string index_name = ins.index();
+        std::string index_type = ins.type();
+        std::string doc_id = ins.id();
+        std::string index_body = ins.to_string();
+        //2. 发起请求
+        auto resp = _client->index(index_name, index_type, doc_id, index_body);
+        //3. 收到响应，判断是否成功
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("新增数据失败: {}/{}/{}/{} - {}", index_name, index_type, doc_id, index_body, resp.text);
+            return false;
+        }
+        return true;
+    }
+
+    bool ESClient::update(const Updater& upd) {
+        //1. 获取关键信息
+        std::string index_name = upd.index();
+        std::string index_type = upd.type();
+        std::string doc_id = upd.id();
+        std::string index_body = upd.to_string();
+        std::string url = index_name + "/_update/"  + doc_id;
+        //2. 发起请求
+        auto resp = _client->performRequest(elasticlient::Client::HTTPMethod::POST, url, index_body);
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("更新数据失败: {}/{}/{} - {}", index_name, url, index_body, resp.text);
+            return false;
+        }
+        return true;
+    }
+    
+    bool ESClient::remove(const Deleter& del) {
+        std::string index_name = del.index();
+        std::string index_type = del.type();
+        std::string doc_id = del.id();
+
+        auto resp = _client->remove(index_name, index_type, doc_id);
+        
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("删除数据失败: {}/{}/{} - {}", index_name, index_type, doc_id, resp.text);
+            return false;
+        }
+        return true;
+    }  
+
+    bool ESClient::remove(const std::string& index_name) {
+        auto resp = _client->performRequest(elasticlient::Client::HTTPMethod::DELETE, index_name, "");
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("删除索引失败: {} - {}", index_name, resp.text);
+            return false;
+        }
+        return true;
+    }
+
+    std::optional<Json::Value> ESClient::search(const Searcher& sea) {
+        //1. 获取关键信息
+        std::string index_name = sea.index();
+        std::string index_type = sea.type();
+        std::string index_body = sea.to_string();
+        //2. 发起请求
+        auto resp = _client->search(index_name, index_type, index_body);
+        if (resp.status_code < 200 || resp.status_code >= 300) {
+            ERR("搜索数据失败: {}/{}/{} - {}", index_name, index_type, index_body, resp.text);
+            return std::optional<Json::Value>();
+        }
+
+        auto json_resp = ssy_util::JsonUtil::unserialize(resp.text);
+        if (!json_resp) {
+            ERR("搜索数据,对响应进行反序列化失败: {}/{}/{} - {}", index_name, index_type, index_body, resp.text);
+            return std::optional<Json::Value>();
+        }
+        if ((*json_resp).isNull() || (*json_resp)["hits"].isNull() || (*json_resp)["hits"]["hits"].isNull()) {
+            ERR("搜索数据,响应格式错误: {}/{}/{} - {}", index_name, index_type, index_body, resp.text);
+            return std::optional<Json::Value>();
+        }
+        Json::Value result;
+        int sz = (*json_resp)["hits"]["hits"].size();
+        for (int i = 0; i < sz; ++i) {
+            result.append((*json_resp)["hits"]["hits"][i]["_source"]);
+        }
+        return result;
+    }
+
+
 
 
 

@@ -272,17 +272,30 @@ namespace ssy_elastic {
             MustNot::ptr must_not();
     };
 
-    class Searcher : public Object{
+
+    class Request {
         public:
-            Searcher(const std::string& index_name);
-            Query::ptr query();
+            Request(const std::string& index, const std::string& type, const std::string& op, const std::string& id);
+            void set_index(const std::string& index);
+            void set_type(const std::string& type);
+            void set_op(const std::string& op);
+            void set_id(const std::string& id);
+            const std::string& index() const;
+            const std::string& type() const;
+            const std::string& op() const;
+            const std::string& id() const;
+        
+        protected:
+            std::string _index;      // 索引  数据库
+            std::string _type;       // 类型  表
+            std::string _op;         // 操作  
+            std::string _id;         // ID   文档id
     };
 
-
-    class Indexer : public Object{
+    class Indexer : public Object, public Request {
         public:
             using ptr = std::shared_ptr<Indexer>;
-
+            
             Indexer(const std::string& index_name);
             Settings::ptr settings();
             Tokenizer::ptr tokenizer(const std::string& tokenizer_name);
@@ -290,5 +303,68 @@ namespace ssy_elastic {
             Field::ptr field(const std::string& field_name);
     };
 
+    class Inserter : public Object, public Request {
+        public:
+            using ptr = std::shared_ptr<Inserter>;
+            Inserter(const std::string& index_name, const std::string& id);
+    };
 
-} // namespace
+    class Updater : public Object, public Request {
+        public:
+            using ptr = std::shared_ptr<Updater>;
+            Updater(const std::string& index_name, const std::string& id);
+            Object::ptr doc();
+            
+            template<typename T>
+            void add(const std::string& key, const T& val) {
+                this->doc()->add(key, val);
+            }
+
+            template<typename T>
+            void append(const std::string& key, const T& val) {
+                this->doc()->append(key, val);
+            }
+    };
+    
+    class Deleter : public Object, public Request {
+        public:
+            using ptr = std::shared_ptr<Deleter>;
+            Deleter(const std::string& index_name, const std::string& id);
+    };
+
+    class Searcher : public Object, public Request {
+        public:
+            Searcher(const std::string& index_name);
+            Query::ptr query();
+            void size(size_t count);
+            void from(size_t offset);
+    };
+
+    class BaseClient {
+        public:
+            using ptr = std::shared_ptr<BaseClient>;
+            BaseClient() = default;
+            virtual ~BaseClient() = default;
+            virtual bool create(const Indexer& idx) = 0;  //创建索引
+            virtual bool insert(const Inserter& ins) = 0; //插入数据
+            virtual bool update(const Updater& upd) = 0;  //更新数据
+            virtual bool remove(const Deleter& del) = 0;  //删除数据
+            virtual bool remove(const std::string& index_name) = 0; //删除索引
+            virtual std::optional<Json::Value> search(const Searcher& sea) = 0; //查询数据
+    };
+
+    class ESClient : public BaseClient {
+        public:
+            using ptr = std::shared_ptr<ESClient>;
+            ESClient(const std::vector<std::string>& hosts);
+            bool create(const Indexer& idx) override;
+            bool insert(const Inserter& ins) override;
+            bool update(const Updater& upd) override;
+            bool remove(const Deleter& del) override;
+            bool remove(const std::string& index_name) override;
+            std::optional<Json::Value> search(const Searcher& sea) override;
+        private:
+            std::shared_ptr<elasticlient::Client> _client;
+    };
+
+} // namespace ssy_elastic
