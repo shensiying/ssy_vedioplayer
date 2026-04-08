@@ -30,3 +30,53 @@ message AdminInfo {
     optional string email = 6;
 };
 
+/*文件信息结构*/
+message FileInfo {
+    optional string fileId = 1;
+    int32 fileSize = 2;
+    optional string uploader = 3;
+    optional string fileMime = 4;
+    optional bytes fileData = 5;
+};
+
+/* 视频信息结构 */
+message NewVideoInfo {
+    optional string videoFileId = 1;      // 视频文件id
+    optional string photoFileId = 2;      // 视频封面id
+    optional string videoTitle = 3;       // 视频标题
+    optional string videoDesc = 4;        // 视频简介
+    optional int32 duration = 5;          // 视频时长
+    optional int32 videoType = 7;         // 视频类型
+    repeated int32 videoTag = 8;          // 视频标签
+};
+
+message VideoInfo {
+    optional string videoId = 1;          // 视频ID
+    optional string userId = 2;           // 所属用户ID
+    optional string userAvatarId = 3;     // 所属用户头像ID
+    optional string nickname = 4;         // 所属用户昵称
+    optional int32 videoType = 5;         // 视频类型
+    repeated int32 videoTag = 6;          // 视频标签
+    optional string videoFileId = 7;      // 视频文件id
+    optional string photoFileId = 8;      // 视频封面id
+    optional int32 likeCount = 9;         // 点赞数
+    optional int32 playCount = 10;        // 播放数
+    optional int32 videoSize = 11;        // 视频大小
+    optional string videoDesc = 12;       // 视频简介
+    optional string videoTitle = 13;      // 视频标题
+    optional int32 videoDuration = 14;    // 视频时长
+    optional string videoUpTime = 15;     // 视频上传时间
+    optional string checkerId = 16;       // 审核人ID
+    optional string checkerName = 17;     // 审核人昵称
+    optional string checkerAvatar = 18;   // 审核人头像ID
+    optional int32 videoStatus = 19;      // 视频状态
+};
+
+/* 弹幕信息 */
+message BarrageInfo {
+    optional string barrageId = 1;        // 弹幕ID
+    optional string userId = 2;           // 用户ID
+    optional string videoId = 3;          // 视频ID
+    optional string barrageContent = 4;   // 弹幕内容
+    optional int64 barrageTime = 5;       // 弹幕时间
+   };
