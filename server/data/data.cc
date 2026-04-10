@@ -13,7 +13,7 @@ Session::Session(const std::string &session_id, const std::string &user_id)
 size_t Session::id() const { 
     return _id; 
 }
-const std::string &Session::session_id() const { 
+const std::string& Session::session_id() const { 
     return _session_id; 
 }
 odb::nullable<std::string> Session::user_id() const { 
@@ -23,10 +23,10 @@ odb::nullable<std::string> Session::user_id() const {
 void Session::set_id(size_t id) { 
     _id = id; 
 }
-void Session::set_session_id(const std::string &session_id) { 
+void Session::set_session_id(const std::string& session_id) { 
     _session_id = session_id;
 }
-void Session::set_user_id(const odb::nullable<std::string> &user_id) { 
+void Session::set_user_id(const odb::nullable<std::string>& user_id) { 
     _user_id = user_id; 
 }
 

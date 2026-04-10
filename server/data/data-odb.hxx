@@ -41,6 +41,8 @@
 #include <odb/no-op-cache-traits.hxx>
 #include <odb/result.hxx>
 #include <odb/simple-object-result.hxx>
+#include <odb/view-image.hxx>
+#include <odb/view-result.hxx>
 
 #include <odb/details/unused.hxx>
 #include <odb/details/shared-ptr.hxx>
@@ -87,6 +89,25 @@ namespace odb
 
     static void
     callback (database&, const object_type&, callback_event);
+  };
+
+  // SessionPtr
+  //
+  template <>
+  struct class_traits< ::ssy_videoplayer_data::SessionPtr >
+  {
+    static const class_kind kind = class_view;
+  };
+
+  template <>
+  class access::view_traits< ::ssy_videoplayer_data::SessionPtr >
+  {
+    public:
+    typedef ::ssy_videoplayer_data::SessionPtr view_type;
+    typedef ::ssy_videoplayer_data::SessionPtr* pointer_type;
+
+    static void
+    callback (database&, view_type&, callback_event);
   };
 
   // File
@@ -340,6 +361,57 @@ namespace odb
   template <>
   class access::object_traits_impl< ::ssy_videoplayer_data::Session, id_common >:
     public access::object_traits_impl< ::ssy_videoplayer_data::Session, id_mysql >
+  {
+  };
+
+  // SessionPtr
+  //
+  template <>
+  class access::view_traits_impl< ::ssy_videoplayer_data::SessionPtr, id_mysql >:
+    public access::view_traits< ::ssy_videoplayer_data::SessionPtr >
+  {
+    public:
+    struct image_type
+    {
+      // session
+      //
+      object_traits_impl< ::ssy_videoplayer_data::Session, id_mysql >::image_type session_value;
+
+      std::size_t version;
+    };
+
+    typedef mysql::view_statements<view_type> statements_type;
+
+    typedef mysql::query_base query_base_type;
+    struct query_columns;
+
+    static const bool versioned = false;
+
+    static bool
+    grow (image_type&,
+          my_bool*);
+
+    static void
+    bind (MYSQL_BIND*,
+          image_type&);
+
+    static void
+    init (view_type&,
+          const image_type&,
+          database*);
+
+    static const std::size_t column_count = 3UL;
+
+    static query_base_type
+    query_statement (const query_base_type&);
+
+    static result<view_type>
+    query (database&, const query_base_type&);
+  };
+
+  template <>
+  class access::view_traits_impl< ::ssy_videoplayer_data::SessionPtr, id_common >:
+    public access::view_traits_impl< ::ssy_videoplayer_data::SessionPtr, id_mysql >
   {
   };
 
@@ -614,6 +686,16 @@ namespace odb
 
   // Session
   //
+  // SessionPtr
+  //
+  struct access::view_traits_impl< ::ssy_videoplayer_data::SessionPtr, id_mysql >::query_columns:
+    odb::pointer_query_columns<
+      ::ssy_videoplayer_data::Session,
+      id_mysql,
+      odb::access::object_traits_impl< ::ssy_videoplayer_data::Session, id_mysql > >
+  {
+  };
+
   // File
   //
 }

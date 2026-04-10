@@ -1,21 +1,19 @@
 #pragma once
+#include "remove_cache.h"
 #include <ssy_scaffold/odb.h>
 #include <ssy_scaffold/redis.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
-
 #include "data.h"
-#include "data-odb.hxx"
+#include <data-odb.hxx>
 
 namespace ssy_videoplayer_data{
-
     class SessionData {
         public:
             using ptr = std::shared_ptr<SessionData>;
-            
             //db 是database操作句柄创建事务对象所构造的db对象
-            SessionData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis); //这种方式实例化的对象只能进行新增和获取
-
+            //redis是redis操作句柄创建的事务对象所构造的redis对象
+            SessionData(odb::database& db, sw::redis::Redis&redis, RemoveCache::ptr& sync);
             // 1. 向数据库新增会话
             void insert(Session& session);
             // 2. 更新数据库会话，并删除会话缓存，发布删除消息
@@ -26,7 +24,7 @@ namespace ssy_videoplayer_data{
             void removeByUid(const std::string& user_id);
             // 5. 获取会话信息（优先从缓存获取，缓存未命中则从数据库获取，并添加缓存）
             Session::ptr selectBySid(const std::string& session_id);
-            
+
         private:
             // 1. 向数据库添加会话信息
             void insertToDb(Session& session);
@@ -45,7 +43,7 @@ namespace ssy_videoplayer_data{
             Session::ptr selectFromRedis(const std::string& session_id);
             // 8. 通过会话ID删除缓存会话
             void removeFromRedis(const std::string& session_id);
-            // 9. 通过会话ID获取缓存key
+            // 11. 通过会话ID获取缓存key
             std::string getCacheKey(const std::string& session_id);
             
         private:
@@ -54,6 +52,7 @@ namespace ssy_videoplayer_data{
             static const std::string _field_session_id;
             static const std::string _field_user_id;
             odb::database &_db;
-            std::shared_ptr<sw::redis::Redis> _redis;
+            sw::redis::Redis &_redis;
+            RemoveCache::ptr _sync;
     };
 }

@@ -37,6 +37,13 @@ class Session {
         odb::nullable<std::string> _user_id;
 };
 
+#pragma db view object(Session) \
+                query((?))
+struct SessionPtr {
+    using ptr = std::shared_ptr<SessionPtr>;
+    std::shared_ptr<Session> session;
+};
+
 // 文件元信息
 #pragma db object table("tbl_file_meta")
 class File {
