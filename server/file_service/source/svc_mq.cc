@@ -32,10 +32,10 @@ namespace svc_file {
                 ERR("文件ID[{}]不存在！", msg.file_id(i));
                 continue;
             }
-            std::string fid = file->file_id();
-            ssy_fastdfs::FastdfsClient::remove(fid);
-            _svc_data->removeFileMeta(fid);
-            DBG("文件删除完毕: {}- {}", msg.file_id(i), fid);
+            std::string path = file->path();
+            ssy_fastdfs::FastdfsClient::remove(path);
+            _svc_data->removeFileMeta(path);
+            DBG("文件删除完毕: {}- {}", msg.file_id(i), path);
         }
     }
 }
