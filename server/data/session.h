@@ -5,7 +5,7 @@
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include "data.h"
-#include <data-odb.hxx>
+#include "data-odb.hxx"
 
 namespace ssy_videoplayer_data{
     class SessionData {

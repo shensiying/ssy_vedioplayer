@@ -5,7 +5,7 @@
 namespace ssy_videoplayer_data{
     // 1. 通过mq_client对象，构造消息发布者和订阅者对象，以及通过redis对象初始redis操作对象
     //      1. 函数内部定义固定的缓存同步交换机和队列，并进行绑定，以及消息订阅
-    RemoveCache::RemoveCache(ssy_mq::MQClient::ptr& mq_client, std::shared_ptr<sw::redis::Redis>& redis)
+    RemoveCache::RemoveCache(const ssy_mq::MQClient::ptr& mq_client, const std::shared_ptr<sw::redis::Redis>& redis)
         : _redis(redis) {
             
         ssy_mq::declare_settings settings = {

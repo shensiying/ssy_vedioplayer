@@ -16,7 +16,7 @@ namespace ssy_videoplayer_data{
             using ptr = std::shared_ptr<RemoveCache>;
             // 1. 通过mq_client对象，构造消息发布者和订阅者对象，以及通过redis对象初始redis操作对象
             //      1. 函数内部定于固定的缓存同步交换机和队列，并进行绑定，以及消息订阅
-            RemoveCache(ssy_mq::MQClient::ptr& mq_client, std::shared_ptr<sw::redis::Redis>& redis);
+            RemoveCache(const ssy_mq::MQClient::ptr& mq_client, const std::shared_ptr<sw::redis::Redis>& redis);
             //2. 缓存同步接口，传入缓存key，内部发布删除消息
             bool syncCache(const std::vector<std::string>& keys); 
 
