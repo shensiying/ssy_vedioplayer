@@ -438,4 +438,52 @@ class VideoLike {
 };
 
 
+//定义获取用户关注总量视图结构: query = Follow::follower_uid='xxxx'
+#pragma db view object(Follow) \
+                query((?))
+struct FollowedCount {
+    using ptr = std::shared_ptr<FollowedCount>;
+    #pragma db column("count(*)")    //select count(*) from tbl_follow_meta where (?)
+    size_t count;
+};
+
+
+//定义获取用户关注总量视图结构: query = Follow::followed_uid='xxxx'
+#pragma db view object(Follow) \
+                query((?))
+struct FollowerCount {
+    using ptr = std::shared_ptr<FollowerCount>;
+    #pragma db column("count(*)")
+    size_t count;
+};
+
+// 定义用户视频播放总量统计视图结构： query: Query::Video::uploader_uid='xxxx'
+#pragma db view object(Video) \
+                query((?))
+struct UserVPlayCount {
+    using ptr = std::shared_ptr<UserVPlayCount>;
+    #pragma db column("sum(" + Video::_play_count + ")")  // ”count(tbl_video_meta.play_count)“
+    size_t count;
+};
+
+// 定义用户视频点赞总量统计视图结构： query: Query::Video::uploader_uid='xxxx'
+#pragma db view object(VideoLike) \
+                object(Video : VideoLike::_video_id == Video::_video_id) \
+                query((?))
+struct UserVLikeCount {
+    using ptr = std::shared_ptr<UserVLikeCount>;
+    #pragma db column("count(*)")
+    size_t count;
+};
+
+struct UserCount {
+    using ptr = std::shared_ptr<UserCount>;
+    size_t followed_count = 0;
+    size_t follower_count = 0;
+    size_t vplay_count = 0;
+    size_t vlike_count = 0;
+};
+
+
+
 } // namespace ssy_videoplayer
