@@ -485,5 +485,62 @@ struct UserCount {
 };
 
 
+#pragma db view object(User) \
+                query((?))
+struct UserPtr {
+    using ptr = std::shared_ptr<UserPtr>;
+    std::shared_ptr<User> user;
+};
+
+// struct DetailUser {
+//     using ptr = std::shared_ptr<DetailUser>;
+//     User::ptr user;
+//     UserCount::ptr count;
+//     std::vector<UserIdentifyRole> uirs;
+//     std::optional<bool> isFollowing;
+// };
+
+// 获取指定身份以及邮箱的用户信息： query=  Query::User::email==xxxx && Query::UserIdentifyRole::identify_type==xxxx
+#pragma db view object(User) \
+                object(UserIdentifyRole : User::_user_id == UserIdentifyRole::_user_id) \
+                query((?))
+struct EmailIdendifyUser {
+    using ptr = std::shared_ptr<EmailIdendifyUser>;
+    std::shared_ptr<User> user;
+};
+
+
+#define ASC_LIMIT_PAGE(page, size) \
+    "ORDER BY order_field ASC LIMIT " + std::to_string(size) + " OFFSET " + std::to_string((page) * size)
+#define DESC_LIMIT_PAGE(page, size) \
+    "ORDER BY order_field DESC LIMIT " + std::to_string(size) + " OFFSET " + std::to_string((page) * size)
+// 获取指定状态&身份的用户信息： query=  Query::User::status==xxxx && Query::UserIdentifyRole::identify_type==xxxx
+#pragma db view object(User) \
+                object(UserIdentifyRole : User::_user_id == UserIdentifyRole::_user_id) \
+                query((?))
+struct StatusIdentifyUser {
+    using ptr = std::shared_ptr<StatusIdentifyUser>;
+    std::shared_ptr<User> user;
+    #pragma db column(UserIdentifyRole::_role_type)
+    RoleType role_type;
+    #pragma db column(User::_id + " AS order_field")
+    size_t order_field;
+};
+
+#pragma db view object(User) \
+                object(UserIdentifyRole : User::_user_id == UserIdentifyRole::_user_id) \
+                query((?))
+struct StatusIdentifyUserCount {
+    using ptr = std::shared_ptr<StatusIdentifyUserCount>;
+    #pragma db column("count(*)")
+    size_t count;
+};
+
+struct StatusIdentifyUserList {
+    using ptr = std::shared_ptr<StatusIdentifyUserList>;
+    std::vector<StatusIdentifyUser> users;
+    size_t total = 0;
+};
+
 
 } // namespace ssy_videoplayer
