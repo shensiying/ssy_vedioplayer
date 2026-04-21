@@ -542,5 +542,12 @@ struct StatusIdentifyUserList {
     size_t total = 0;
 };
 
+struct VerifyCode {
+    using ptr = std::shared_ptr<VerifyCode>;
+    std::string session_id;
+    std::string code_id;
+    std::string code;
+    std::string email;
+};
 
 } // namespace ssy_videoplayer
