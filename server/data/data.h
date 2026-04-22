@@ -492,13 +492,13 @@ struct UserPtr {
     std::shared_ptr<User> user;
 };
 
-// struct DetailUser {
-//     using ptr = std::shared_ptr<DetailUser>;
-//     User::ptr user;
-//     UserCount::ptr count;
-//     std::vector<UserIdentifyRole> uirs;
-//     std::optional<bool> isFollowing;
-// };
+struct DetailUser {
+    using ptr = std::shared_ptr<DetailUser>;
+    User::ptr user;
+    UserCount::ptr count;
+    std::vector<UserIdentifyRole> uirs;
+    std::optional<bool> isFollowing;  
+};
 
 // 获取指定身份以及邮箱的用户信息： query=  Query::User::email==xxxx && Query::UserIdentifyRole::identify_type==xxxx
 #pragma db view object(User) \
