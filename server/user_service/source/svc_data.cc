@@ -1,4 +1,5 @@
 #include "svc_data.h"
+#include <odb/forward.hxx>
 
 
 namespace svc_user{
@@ -146,7 +147,7 @@ namespace svc_user{
             auto rtx = _redis->transaction(false, false);
 
             // 1. 通过用户名获取用户信息 并进行 密码比对
-            ssy_videoplayer_data::UserData ud(mtx, rtx, _cache_sync);
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
             auto user = ud.verify(username, passwd);
             if (!user) {
                 INF("用户名密码验证失败: {}-{}", username, passwd);
@@ -168,42 +169,595 @@ namespace svc_user{
     }
     
     //退出登录: 获取会话信息; 更新会话信息
-    std::string SvcData::logout(const std::string& ssid);
+    std::string SvcData::logout(const std::string& ssid) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            ssy_videoplayer_data::Session ss(ssid);
+            sd.update(ss);
+            mtx.commit();
+        }catch (const vp_error::VPException &e) {
+            throw;
+        }catch (const std::exception &e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+        return ssid;
+    }
 
     //修改昵称: 获取会话信息, 更新昵称
-    void SvcData::setNickname(const std::string& ssid, const std::string& name);
+    void SvcData::setNickname(const std::string& ssid, const std::string& name) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+
+            auto uid = ss->user_id();
+            if (!uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ud.updateNickname(*uid, name);
+
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //修改密码: 获取会话信息, 更新密码
-    void SvcData::setPassword(const std::string& ssid, const std::string& passwd);
+    void SvcData::setPassword(const std::string& ssid, const std::string& passwd) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+
+            auto uid = ss->user_id();
+            if (!uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ud.updatePasswd(*uid, passwd);
+
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //修改头像: 获取会话信息, 更新头像
-    std::optional<std::string> SvcData::setAvatar(const std::string& ssid, const std::string& avatar);
+    std::optional<std::string> SvcData::setAvatar(const std::string& ssid, const std::string& avatar) {
+         try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+
+            auto uid = ss->user_id();
+            if (!uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            auto old_avatar = ud.updateAvatar(*uid, avatar);
+
+            mtx.commit();
+
+            return old_avatar;
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //修改状态: 获取会话信息; 获取会话用户身份角色判断是否管理员,以及是否启用; 获取目标用户身份角色; 修改用户状态
-    void SvcData::setStatus(const std::string& ssid, const std::string& uid, ssy_videoplayer_data::UserStatus status);
+    void SvcData::setStatus(const std::string& ssid, const std::string& uid, ssy_videoplayer_data::UserStatus status) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            //获取目标用户的身份角色信息-- 用于判断当前会话用户是管理员,而目标用户是超管
+            auto dest_uirs = uird.list(uid);
+            if (uird.hasRole(*cur_uid, ssy_videoplayer_data::RoleType::ADMIN_NORMAL) && uird.hasRole(uid, ssy_videoplayer_data::RoleType::ADMIN_SUPER)) {
+                ERR("普管无法修改超管用户信息: {}-{}-{}", ssid, *cur_uid, uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            if (*cur_uid == uid) {
+                ERR("用户无法修改自身状态: {}-{}", ssid, uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+
+            ud.updateStatus(uid, status);
+            
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //获取用户详细信息: 获取会话信息; 获取目标用户基础用户信息,获取目标用户身份角色;获取目标用户统计数据;判断会话用户是否关注了目标用户
-    ssy_videoplayer_data::DetailUser::ptr SvcData::getUser(const std::string& ssid, const std::optional<std::string>& uid = std::optional<std::string>());
+    ssy_videoplayer_data::DetailUser::ptr SvcData::getUser(const std::string& ssid, const std::optional<std::string>& uid) {
+        ssy_videoplayer_data::DetailUser::ptr du;
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+
+            // 获取目标用户基础用户信息
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+
+            std::string dst_uid;
+            if (uid) {
+                dst_uid = *uid;       //目标用户ID不为空,则设置目标用户ID
+            }  else {
+                dst_uid = *cur_uid;   //目标用户ID为空,则目标用户就是当前会话用户自己
+            }
+            du = std::make_shared<ssy_videoplayer_data::DetailUser>();
+            //获取用户基础信息
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            du->user = ud.getUser(dst_uid);
+            if (!du->user) {
+                ERR("未找到目标用户信息: {}:{}", ssid, dst_uid);
+                throw vp_error::VPException(vp_error::VpError::USER_NOT_EXIST);
+            }
+            
+            //获取用户统计数据
+            ssy_videoplayer_data::UserCountData ucd(mtx, _redis);
+            du->count = ucd.getCount(dst_uid);
+            if (!du->count) {
+                ERR("未找到用户统计数据: {}", dst_uid);
+                throw vp_error::VPException(vp_error::VpError::USER_COUNT_NOT_EXISTS);
+            }
+
+            //获取用户身份角色信息
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            du->uirs = uird.list(dst_uid);
+            if (du->uirs.empty()) {
+                ERR("未找到用户身份角色信息: {}", dst_uid);
+                throw vp_error::VPException(vp_error::VpError::USER_IDENTIFY_ROLE_NOT_EXISTS);
+            }
+
+            //如果目标用户ID和当前用户ID不一样,则获取当前用户是否关注了目标用户的判断结果
+            if (dst_uid != *cur_uid) {
+                ssy_videoplayer_data::FollowData fd(mtx);
+                du->isFollowing = fd.judge(*cur_uid, dst_uid);
+            }
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+        return du;
+    }
     
     //新增关注: 获取会话信息; 新增关注关系(判断是否已关注,判断目标是否是自己)
-    void SvcData::newFollow(const std::string& ssid, const std::string& uid);
+    void SvcData::newFollow(const std::string& ssid, const std::string& uid) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            ssy_videoplayer_data::FollowData fd(mtx);
+            bool ret = fd.judge(*cur_uid, uid);
+            if (ret == true) {
+                ERR("当前会话用户已关注目标用户: {}-{}", *cur_uid, uid);
+                throw vp_error::VPException(vp_error::VpError::USER_ALREADY_FOLLOWING);
+            }
+            fd.insert(*cur_uid, uid);
+
+            //调整缓存中当前用户的关注数量，以及目标用户的粉丝数量
+            ssy_videoplayer_data::UserCountData ucd(mtx, _redis);
+            ucd.updateFollowedCount(*cur_uid, 1);
+            ucd.updateFollowerCount(uid, 1);
+            
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
+
     //取消关注: 获取会话信息; 删除关注关系
-    void SvcData::delFollow(const std::string& ssid, const std::string& uid);
+    void SvcData::delFollow(const std::string& ssid, const std::string& uid) {
+         try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            ssy_videoplayer_data::FollowData fd(mtx);
+            bool ret = fd.judge(*cur_uid, uid);
+            if (ret == false) {
+                ERR("当前会话用户未关注目标用户: {}-{}", *cur_uid, uid);
+                throw vp_error::VPException(vp_error::VpError::USER_NOT_FOLLOWING);
+            }
+            fd.remove(*cur_uid, uid);
+            
+            //调整缓存中当前用户的关注数量，以及目标用户的粉丝数量
+            ssy_videoplayer_data::UserCountData ucd(mtx, _redis);
+            ucd.updateFollowedCount(*cur_uid, -1);
+            ucd.updateFollowerCount(uid, -1);
+            
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
+      
     //新增管理员: 获取会话信息,获取会话用户身份角色(判断是否是管理员,是否启用, 目标与自己的管理等级); 新增管理员信息/更新普通用户信息,添加身份信息
-    void SvcData::newAdmin(const std::string& ssid, const api_message::AdminInfo& info);
+    void SvcData::newAdmin(const std::string& ssid, const api_message::AdminInfo& info) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            // 获取会话用户身份角色
+            // (判断是否是管理员,是否启用, 目标与自己的管理等级)
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            //获取目标用户的身份角色信息-- 用于判断当前会话用户是管理员,而目标用户是超管
+            if (info.roletype() == (int)ssy_videoplayer_data::RoleType::ADMIN_SUPER &&
+                uird.hasRole(*cur_uid, ssy_videoplayer_data::RoleType::ADMIN_NORMAL)) {
+                ERR("普管无法新增超管用户信息: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+
+            //新增管理员:1-当前管理员邮箱是否已经注册普通用户(未注册-先注册普通用户,然后新增身份角色信息; 已注册-只需要新增用户身份角色信息即可)
+            ret = ud.isExist(info.email());
+            if (ret == false) {
+                std::string uid = ssy_util::Random::code();
+                ud.insert(uid, info.email());
+                ud.updateAdmin(uid, info.nickname(), info.usermemo(), (ssy_videoplayer_data::UserStatus)info.userstatus());
+                uird.insert(uid, ssy_videoplayer_data::IdentifyType::NORMAL, ssy_videoplayer_data::RoleType::USER_NORNAL);
+                uird.insert(uid, ssy_videoplayer_data::IdentifyType::ADMIN, (ssy_videoplayer_data::RoleType)info.roletype());
+            }else {
+                auto user = ud.getUserByEmail(info.email());
+                if (!user) {
+                    ERR("新增管理员是未找到邮箱用户: {}", info.email());
+                    throw vp_error::VPException(vp_error::VpError::EMAIL_USER_NOT_EXISTS);
+                }
+                //如果目标用户已经是管理员,则报错
+                ret = uird.hasIdentify(user->user_id(), ssy_videoplayer_data::IdentifyType::ADMIN);
+                if (ret == true) {
+                    ERR("目标用户已经有管理员身份: {}-{}", ssid, user->user_id());
+                    throw vp_error::VPException(vp_error::VpError::USER_ALREADY_HAS_ADMIN_IDENTIFY);
+                }
+                uird.insert(user->user_id(), ssy_videoplayer_data::IdentifyType::ADMIN, (ssy_videoplayer_data::RoleType)info.roletype());
+                ud.updateAdmin(user->user_id(), info.nickname(), info.usermemo(), (ssy_videoplayer_data::UserStatus)info.userstatus());
+            }
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //编辑管理员: 获取会话信息,获取会话用户身份角色(判断是否是管理员,是否启用, 目标与自己的管理等级); 更新管理员信息
     // 如果更新的是自己的信息,则不能修改自己的状态
-    void SvcData::setAdmin(const std::string& ssid, const api_message::AdminInfo& info);
+    void SvcData::setAdmin(const std::string& ssid, const api_message::AdminInfo& info){
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            // 获取会话用户身份角色
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            //获取目标用户的身份角色信息-- 用于判断当前会话用户是管理员,而目标用户是超管
+            if (uird.hasRole(info.userid(), ssy_videoplayer_data::RoleType::ADMIN_SUPER) &&
+                uird.hasRole(*cur_uid, ssy_videoplayer_data::RoleType::ADMIN_NORMAL)) {
+                ERR("普管无法修改超管用户信息: {}-{}-{}", ssid, *cur_uid, info.userid());
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            //编辑管理员
+            if (info.userid() == *cur_uid && info.userstatus() == (int)ssy_videoplayer_data::UserStatus::DISABLE) {
+                ERR("管理员不能禁用自己: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            ud.updateAdmin(info.userid(), info.nickname(), info.usermemo(), (ssy_videoplayer_data::UserStatus)(info.userstatus()));
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
 
     //删除管理员: 获取会话信息,获取会话用户身份角色(判断是否是管理员,是否启用, 目标与自己的管理等级); 删除用户身份角色
-    void SvcData::delAdmin(const std::string& ssid, const std::string& uid);
+    void SvcData::delAdmin(const std::string& ssid, const std::string& uid) {
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            // 获取会话用户身份角色
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            //获取目标用户的身份角色信息-- 用于判断当前会话用户是管理员,而目标用户是超管
+            if (uird.hasRole(uid, ssy_videoplayer_data::RoleType::ADMIN_SUPER) &&
+                uird.hasRole(*cur_uid, ssy_videoplayer_data::RoleType::ADMIN_NORMAL)) {
+                ERR("普管无法删除超管用户信息: {}-{}-{}", ssid, *cur_uid, uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            uird.remove(uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+    }
     
     //获取管理员列表: 获取会话信息(判断是否是管理员,是否启用, 目标与自己的管理等级); 获取管理员列表
-    ssy_videoplayer_data::StatusIdentifyUserList::ptr SvcData::getAdminList(const std::string& ssid, ssy_videoplayer_data::UserStatus status, size_t page, size_t count);
+    ssy_videoplayer_data::StatusIdentifyUserList::ptr SvcData::getAdminList(const std::string& ssid, ssy_videoplayer_data::UserStatus status, size_t page, size_t count) {
+        ssy_videoplayer_data::StatusIdentifyUserList::ptr result;
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            // 获取会话用户身份角色
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            result = ud.getIdentifyUserList(status, ssy_videoplayer_data::IdentifyType::ADMIN, page, count);
+
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+        return result;
+    }
     
     //通过邮箱获取管理员: 获取会话信息(判断是否是管理员,是否启用, 目标与自己的管理等级); 获取管理员信息
-    ssy_videoplayer_data::StatusIdentifyUser::ptr SvcData::getAdmin(const std::string& ssid, const std::string& email);
+    ssy_videoplayer_data::StatusIdentifyUser::ptr SvcData::getAdmin(const std::string& ssid, const std::string& email) {
+        ssy_videoplayer_data::StatusIdentifyUser::ptr result;
+        try {
+            odb::transaction mtx(_mysql->begin());
+            auto rtx = _redis->transaction(false, false);
+
+            // 获取会话信息
+            ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_sync);
+            auto ss = sd.selectBySid(ssid);
+            if (!ss) {
+                ERR("会话信息不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_INVALID);
+            }
+            auto cur_uid = ss->user_id();
+            if (!cur_uid) {
+                ERR("会话用户不存在: {}", ssid);
+                throw vp_error::VPException(vp_error::VpError::SESSION_NOT_LOGIN);
+            }
+            
+            // 获取会话用户身份角色
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_sync);
+            bool ret = uird.hasIdentify(*cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("当前用户不是管理员: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_sync);
+            ret = ud.isEnable(*cur_uid);
+            if (ret == false) {
+                ERR("当前用户不处于启用状态: {}-{}", ssid, *cur_uid);
+                throw vp_error::VPException(vp_error::VpError::PERMISSION_DENIED);
+            }
+            result = std::make_shared<ssy_videoplayer_data::StatusIdentifyUser>();
+            result->user = ud.getUserByEmail(email);
+            if (!result->user) {
+                ERR("未找到邮箱对应的管理员用户: {}-{}", ssid, email);
+                throw vp_error::VPException(vp_error::VpError::USER_NOT_EXIST);
+            }
+            
+            // 如果目标用户不是管理员则报错
+            ret = uird.hasIdentify(result->user->user_id(), ssy_videoplayer_data::IdentifyType::ADMIN);
+            if (ret == false) {
+                ERR("目标用户已没有管理员身份: {}-{}", ssid, result->user->user_id());
+                throw vp_error::VPException(vp_error::VpError::USER_ALREADY_HAS_NOT_ADMIN_IDENTIFY);
+            }
+            if (uird.hasRole(result->user->user_id(), ssy_videoplayer_data::RoleType::ADMIN_SUPER)) {
+                result->role_type = ssy_videoplayer_data::RoleType::ADMIN_SUPER;
+            }else {
+                result->role_type = ssy_videoplayer_data::RoleType::ADMIN_NORMAL;
+            }
+
+            mtx.commit();
+        }catch (const vp_error::VPException& e) {
+            throw;
+        }catch (const std::exception& e) {
+            throw vp_error::VPException(vp_error::VpError::SERVER_INERNAL_ERROR);
+        }
+        return result;
+    }
 
 
 }
