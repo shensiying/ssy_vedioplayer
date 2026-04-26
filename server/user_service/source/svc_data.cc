@@ -62,7 +62,7 @@ namespace svc_user{
         try {
 
             ssy_videoplayer_data::VerifyCodeData vcd(_redis);
-            vcd.insert(ssid, cid, code, email);
+            vcd.insert(cid, ssid, code, email);
             
         }catch (const vp_error::VPException& e) {
             throw;

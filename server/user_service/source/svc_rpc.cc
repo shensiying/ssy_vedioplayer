@@ -37,7 +37,7 @@ namespace svc_user {
         response->set_requestid(rid);
         response->set_errorcode((int)res_status_code);
         response->set_errormsg(vp_error::vp_error_to_string(res_status_code));
-        DBG("临时登录处理完毕: {}-{}", rid);
+        DBG("临时登录处理完毕: {}", rid);
     }
     
     void UserServiceImpl::sessionLogin(::google::protobuf::RpcController* controller,
@@ -49,8 +49,9 @@ namespace svc_user {
         vp_error::VpError res_status_code = vp_error::VpError::SUCCESS;
 
         //2. 提取请求要素: 请求ID, 会话ID
-        const std::string &rid = request->requestid();
-        const std::string &ssid = request->sessionid();
+        const std::string& rid = request->requestid();
+
+        const std::string& ssid = request->sessionid();
 
         try {
             // 获取会话信息,获取会话是否是临时会话的判断结果
@@ -64,7 +65,6 @@ namespace svc_user {
             ERR("会话登录数据处理错误: {}-{}", rid, e.what());
             res_status_code = vp_error::VpError::SERVER_INERNAL_ERROR;
         }
-
         response->set_requestid(rid);
         response->set_errorcode((int)res_status_code);
         response->set_errormsg(vp_error::vp_error_to_string(res_status_code));
