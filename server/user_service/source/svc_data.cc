@@ -128,7 +128,7 @@ namespace svc_user{
                 }
 
                 // 4. 删除用户的所有会话 更新会话信息(有用户ID的会话信息)
-                sd.removeBySid(ssid);         //删除用户历史会话(不支持多地登录)
+                sd.removeByUid(user->user_id());         //删除用户历史会话(不支持多地登录)
                 ss->set_user_id(user->user_id());
                 sd.update(*ss);
             }

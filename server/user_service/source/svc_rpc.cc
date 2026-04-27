@@ -551,7 +551,9 @@ namespace svc_user {
             auto result = response->mutable_result();
             auto admin_info = result->mutable_userinfo();
             admin_info->set_userid(user->user->user_id());
-            admin_info->set_nickname(user->user->bakname().get());  //管理员昵称获取的是备用昵称
+            if(user->user->bakname()) {
+                admin_info->set_nickname(user->user->bakname().get());  //管理员昵称获取的是备用昵称
+            }
             admin_info->set_email(user->user->email());
             admin_info->set_roletype((int)user->role_type);
             admin_info->set_userstatus((int)user->user->status());
