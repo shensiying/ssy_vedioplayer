@@ -6,9 +6,9 @@ namespace svc_file {
         _server->RunUntilAskedToQuit();
     }
     
-    FileServer::FileServer(const ssy_etcd::ServiceProvider::ptr &provider, 
-        const FileRemoveMQ::ptr &file_remove_mq,
-        const std::shared_ptr<brpc::Server> &server)
+    FileServer::FileServer(const ssy_etcd::ServiceProvider::ptr& provider, 
+        const FileRemoveMQ::ptr& file_remove_mq,
+        const std::shared_ptr<brpc::Server>& server)
         : _provider(provider)
         , _file_remove_mq(file_remove_mq)
         , _server(server) {}

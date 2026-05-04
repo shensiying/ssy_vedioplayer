@@ -34,7 +34,7 @@ namespace svc_file {
             }
             std::string path = file->path();
             ssy_fastdfs::FastdfsClient::remove(path);
-            _svc_data->removeFileMeta(path);
+            _svc_data->removeFileMeta(msg.file_id(i));
             DBG("文件删除完毕: {}- {}", msg.file_id(i), path);
         }
     }
