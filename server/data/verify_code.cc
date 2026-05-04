@@ -13,7 +13,7 @@ namespace ssy_videoplayer_data {
         : _redis(redis)
     {}
 
-    void VerifyCodeData::insert(const std::string& cid, const std::string& ssid, const std::string &code, const std::string& email){
+    void VerifyCodeData::insert(const std::string& cid, const std::string& ssid, const std::string& code, const std::string& email){
         
         try{
             auto rtx = _redis->transaction(false, false);

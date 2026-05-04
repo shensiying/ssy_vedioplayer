@@ -14,7 +14,7 @@ namespace ssy_videoplayer_data{
         public:
             using ptr = std::shared_ptr<VerifyCodeData>;
             VerifyCodeData(const std::shared_ptr<sw::redis::Redis>& redis);
-            void insert(const std::string& cid, const std::string& ssid, const std::string &code, const std::string &email);
+            void insert(const std::string& cid, const std::string& ssid, const std::string& code, const std::string& email);
             void remove(const std::string& cid);
             VerifyCode::ptr get(const std::string& cid);
         private:
