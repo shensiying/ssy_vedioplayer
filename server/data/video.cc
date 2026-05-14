@@ -17,7 +17,7 @@ namespace ssy_videoplayer_data{
     const std::string VideoData::_key_online_time = "videoUpTime";
     const std::string VideoData::_key_video_status = "videoStatus";
 
-    VideoData::VideoData(odb::transaction &mtx, sw::redis::Transaction &rtx, const CacheSync::ptr &sync)
+    VideoData::VideoData(odb::transaction &mtx, sw::redis::Transaction &rtx, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(rtx.redis())
         , _cache_sync(sync) {}
@@ -207,10 +207,7 @@ namespace ssy_videoplayer_data{
     void VideoData::syncCache(const std::string& vid) {
         //1. 组织缓存key
         std::string key = getCacheKey(vid);
-        //2. 组织缓存删除消息
-        api_message::DeleteCacheMsg msg;
-        msg.add_key(key);
         //3. 发布延迟同步删除消息
-        _cache_sync->sync(msg);
+        _cache_sync->sync(key);
     }
 }

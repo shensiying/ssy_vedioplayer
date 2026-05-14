@@ -1,12 +1,12 @@
 #pragma once
-#include "remove_cache.h"
+
 #include <odb/transaction.hxx>
 #include <ssy_scaffold/odb.h>
 #include <ssy_scaffold/redis.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include "../common/error.h"
-
+#include "../common/sync.h"
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -16,7 +16,7 @@ namespace ssy_videoplayer_data{
             using ptr = std::shared_ptr<SessionData>;
             //db 是database操作句柄创建事务对象所构造的db对象
             //redis是redis操作句柄创建的事务对象所构造的redis对象
-            SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, RemoveCache::ptr& sync);
+            SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, vp_sync::CacheSync::ptr& sync);
             // 1. 向数据库新增会话
             void insert(Session& session);
             // 2. 更新数据库会话，并删除会话缓存，发布删除消息
@@ -56,6 +56,6 @@ namespace ssy_videoplayer_data{
             static const std::string _field_user_id;
             odb::database &_db;
             sw::redis::Redis _redis;
-            RemoveCache::ptr _sync;
+            vp_sync::CacheSync::ptr _sync;
     };
 }

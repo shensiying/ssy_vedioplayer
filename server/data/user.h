@@ -4,9 +4,9 @@
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include <ssy_scaffold/util.h>
-#include "remove_cache.h"
-#include "../common/error.h"
 
+#include "../common/error.h"
+#include "../common/sync.h"
 #include "data.h"
 #include <data-odb.hxx>
 
@@ -14,7 +14,7 @@ namespace ssy_videoplayer_data{
     class UserData {
         public:
             using ptr = std::shared_ptr<UserData>;
-            UserData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const RemoveCache::ptr& sync);
+            UserData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const vp_sync::CacheSync::ptr& sync);
             
             //新增用户信息（用户ID，邮箱）
             void insert(const std::string& uid, const std::string email);
@@ -109,6 +109,6 @@ namespace ssy_videoplayer_data{
             static const std::string _key_reg_time;
             odb::database &_mysql;
             std::shared_ptr<sw::redis::Redis> _redis;
-            RemoveCache::ptr _sync;
+            vp_sync::CacheSync::ptr _sync;
     };
 }

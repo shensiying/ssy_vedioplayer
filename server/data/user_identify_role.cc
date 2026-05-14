@@ -4,7 +4,7 @@
 namespace ssy_videoplayer_data{
     const size_t UserIdentifyRoleData::_expire_time = 3600;
     const std::string UserIdentifyRoleData::_prefix = "user_identify_role_";
-    UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx, const RemoveCache::ptr& sync)
+    UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(rtx.redis())
         , _sync(sync) {}
@@ -21,9 +21,8 @@ namespace ssy_videoplayer_data{
     // 2. 删除用户身份角色关系
     void UserIdentifyRoleData::remove(const std::string& uid, IdentifyType itype, RoleType rtype) {
         try {
-            // 1. 从缓存删除数据
-            removeFromCache(uid);
-            // 2. 从数据库删除数据
+            
+            // 1. 从数据库删除数据
             if (rtype == RoleType::UNKNOWN) {
                 removeFromDb(uid, itype);
             }else if (itype == IdentifyType::UNKNOWN) {
@@ -31,11 +30,12 @@ namespace ssy_videoplayer_data{
             }else {
                 removeFromDb(uid, itype, rtype);
             }
+            // 2. 从缓存删除数据
+            removeFromCache(uid);
+
             // 3. 进行缓存数据延迟同步删除
-            bool ret = _sync->syncCache({getCacheKey(uid)});
-            if (ret == false) { 
-                throw vp_error::VpError::MQ_OP_FAILED; 
-            }
+            _sync->sync(getCacheKey(uid));
+
         }catch (const vp_error::VPException& e) {
             throw ;
         }

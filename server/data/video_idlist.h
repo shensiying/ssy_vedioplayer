@@ -1,12 +1,12 @@
 #pragma once
-#include "cache_sync.h"
+
 #include <ssy_scaffold/odb.h>
 #include <ssy_scaffold/redis.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include <ssy_scaffold/util.h>
 #include "../common/error.h"
-
+#include "../common/sync.h"
 #include "data.h"
 #include <data-odb.hxx>
 
@@ -16,7 +16,7 @@ namespace ssy_videoplayer_data{
         public:
             using ptr = std::shared_ptr<VideoIdListData>;
 
-            VideoIdListData(odb::transaction& mtx, sw::redis::Transaction& rtx, const CacheSync::ptr& sync);
+            VideoIdListData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync);
             std::vector<std::string> getMainPageList(size_t page, size_t count);
             std::vector<std::string> getUserPageList(const std::string& uid, size_t page, size_t count);
             std::vector<std::string> getCatgoryPageList(unsigned int catgory_type, size_t page, size_t count);
@@ -71,6 +71,6 @@ namespace ssy_videoplayer_data{
             static const std::string _key_tag_page_list_prefix;
             odb::database& _mysql;
             sw::redis::Redis _redis;
-            CacheSync::ptr _cache_sync;
+            vp_sync::CacheSync::ptr _cache_sync;
     };
 }

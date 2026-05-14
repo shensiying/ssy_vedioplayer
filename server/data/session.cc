@@ -7,7 +7,7 @@ namespace ssy_videoplayer_data{
     const std::string SessionData::_field_session_id = "sessionId";
     const std::string SessionData::_field_user_id = "userId";
 
-    SessionData::SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, RemoveCache::ptr& sync)
+    SessionData::SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, vp_sync::CacheSync::ptr& sync)
         : _db(mtx.database())
         , _redis(rtx.redis())
         , _sync(sync) {}
@@ -31,7 +31,7 @@ namespace ssy_videoplayer_data{
             }
             ss->set_user_id(session.user_id());
             updateToDb(*ss);
-            _sync->syncCache({this->getCacheKey(session.session_id())});
+            _sync->sync(this->getCacheKey(session.session_id()));
         } catch (const vp_error::VPException &e) {
             throw ;
         }
@@ -41,7 +41,7 @@ namespace ssy_videoplayer_data{
     void SessionData::removeBySid(const std::string& session_id) {
         try {
             removeBySidFromDb(session_id);
-            _sync->syncCache({this->getCacheKey(session_id)});
+            _sync->sync(this->getCacheKey(session_id));
         } catch (const vp_error::VPException &e) {
             throw ;
         }
@@ -55,15 +55,15 @@ namespace ssy_videoplayer_data{
             if (list.empty()) {
                 return;
             }
+            
             removeByUidFromDb(user_id);
             // 2. 删除所有会话缓存
-            std::vector<std::string> session_ids;
+
             for (auto &session : list) {
                 DBG("删除用户 {} 原有会话: {}", user_id, session->session_id());
-                session_ids.push_back(this->getCacheKey(session->session_id()));
+                _sync->sync(session->session_id());
             }
-            // 3. 发布删除消息
-            _sync->syncCache(session_ids);
+
         } catch (const vp_error::VPException &e) {
             throw ;
         }

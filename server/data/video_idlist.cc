@@ -10,7 +10,7 @@ namespace ssy_videoplayer_data{
     const std::string VideoIdListData::_key_catgory_page_list_prefix = "catgory_page_list_";
     const std::string VideoIdListData::_key_tag_page_list_prefix = "tag_page_list_";
 
-    VideoIdListData::VideoIdListData(odb::transaction& mtx, sw::redis::Transaction& rtx, const CacheSync::ptr& sync)
+    VideoIdListData::VideoIdListData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(rtx.redis())
         , _cache_sync(sync) {}
@@ -80,9 +80,7 @@ namespace ssy_videoplayer_data{
     void VideoIdListData::syncCache(const std::string& key) {
         try {
             _redis.del(key);
-            api_message::DeleteCacheMsg msg;
-            msg.add_key(key);
-            _cache_sync->sync(msg);
+            _cache_sync->sync(key);
         }catch (const sw::redis::Error &e) {
             ERR("同步缓存数据失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -151,7 +149,7 @@ namespace ssy_videoplayer_data{
         std::string key = getMainPageKey();
         try {
             //2. 从缓存获取数据:以降序获取
-            _redis.zrevrange(key, page * count, (page+1) * count, std::back_inserter(return_val));
+            _redis.zrevrange(key, page * count, (page+1) * count - 1, std::back_inserter(return_val));
         }catch (const sw::redis::Error &e) {
             ERR("从缓存获取主页视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -444,7 +442,7 @@ namespace ssy_videoplayer_data{
         std::string key = getUserPageKey(uid);
         try {
             //2. 从缓存获取数据:以降序获取
-            _redis.zrevrange(key, page * count, (page+1) * count, std::back_inserter(return_val));
+            _redis.zrevrange(key, page * count, (page+1) * count - 1, std::back_inserter(return_val));
         }catch (const sw::redis::Error &e) {
             ERR("从缓存获取用户视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -457,7 +455,7 @@ namespace ssy_videoplayer_data{
         std::string key = getCatgoryPageKey(catgory_type);
         try {
             //2. 从缓存获取数据:以降序获取
-            _redis.zrevrange(key, page * count, (page+1) * count, std::back_inserter(return_val));
+            _redis.zrevrange(key, page * count, (page+1) * count - 1, std::back_inserter(return_val));
         }catch (const sw::redis::Error &e) {
             ERR("从缓存获取分类视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -471,7 +469,7 @@ namespace ssy_videoplayer_data{
         std::string key = getTagPageKey(tag_type);
         try {
             //2. 从缓存获取数据:以降序获取
-            _redis.zrevrange(key, page * count, (page+1) * count, std::back_inserter(return_val));
+            _redis.zrevrange(key, page * count, (page+1) * count - 1, std::back_inserter(return_val));
         }catch (const sw::redis::Error &e) {
             ERR("从缓存获取标签视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);

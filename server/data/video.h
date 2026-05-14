@@ -1,12 +1,12 @@
 #pragma once
-#include "cache_sync.h"
+
 #include <ssy_scaffold/odb.h>
 #include <ssy_scaffold/redis.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include <ssy_scaffold/util.h>
 #include "../common/error.h"
-
+#include "../common/sync.h"
 #include "data.h"
 #include <data-odb.hxx>
 
@@ -14,7 +14,7 @@ namespace ssy_videoplayer_data{
 
     class VideoData{
         public:
-            VideoData(odb::transaction& mtx, sw::redis::Transaction& rtx, const CacheSync::ptr& sync);
+            VideoData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync);
             void insert(Video& info);
             Video::ptr remove(const std::string& vid);
             Video::ptr get(const std::string& vid);
@@ -50,6 +50,6 @@ namespace ssy_videoplayer_data{
             static const std::string _key_video_status;
             odb::database& _mysql;
             sw::redis::Redis _redis;
-            CacheSync::ptr _cache_sync;
+            vp_sync::CacheSync::ptr _cache_sync;
     };
 }

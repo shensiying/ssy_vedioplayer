@@ -6,7 +6,7 @@ namespace ssy_videoplayer_data{
         : _mysql(mtx.database())
         , _redis(redis) {}
 
-    PermissionRoleData::PermissionRoleData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const RemoveCache::ptr& sync)
+    PermissionRoleData::PermissionRoleData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(redis)
         , _sync(sync) {}
@@ -33,12 +33,12 @@ namespace ssy_videoplayer_data{
     // 2. 删除权限角色关系,//应用于删除操作时，删除操作所有的关联信息
     void PermissionRoleData::remove(const std::string& url) {
         try {
-            //2. 删除数据库数据
+            //1. 删除数据库数据
             removeFromDb(url);
-            //1. 删除缓存
+            //2. 删除缓存
             removeFromCache(url);
             //3. 发布延迟同步消息
-            _sync->syncCache({getCacheKey(url)});
+            _sync->sync(getCacheKey(url));
         }catch (const vp_error::VPException &e) {
             throw ;
         }
@@ -48,7 +48,7 @@ namespace ssy_videoplayer_data{
         try {
             removeFromDb(url, role);
             removeFromCache(url);
-            _sync->syncCache({getCacheKey(url)});
+            _sync->sync(getCacheKey(url));
         }catch (const vp_error::VPException &e) {
             throw ;
         }

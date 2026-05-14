@@ -8,14 +8,14 @@
         5. 判断用户是否具有指定角色（获取关系信息，进行判断即可）
 */
 
-#include "remove_cache.h"
+
 #include <ssy_scaffold/odb.h>
 #include <ssy_scaffold/redis.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
 #include <ssy_scaffold/util.h>
 #include "../common/error.h"
-#include "remove_cache.h"
+#include "../common/sync.h"
 #include "data.h"
 #include "data-odb.hxx"
 
@@ -24,7 +24,7 @@ namespace ssy_videoplayer_data{
     class UserIdentifyRoleData{
         public:
             using ptr = std::shared_ptr<UserIdentifyRoleData>;
-            UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx, const RemoveCache::ptr& sync);
+            UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync);
             // 1. 新增用户身份角色关系
             void insert(const std::string& uid, IdentifyType itype, RoleType rtype);
             // 2. 删除用户身份角色关系
@@ -68,6 +68,6 @@ namespace ssy_videoplayer_data{
             // 缓存操作句柄
             sw::redis::Redis _redis;
             // 缓存同步对象
-            RemoveCache::ptr _sync;
+            vp_sync::CacheSync::ptr _sync;
     };
 }

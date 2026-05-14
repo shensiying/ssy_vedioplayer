@@ -13,7 +13,7 @@ namespace ssy_videoplayer_data{
     const std::string UserData::_key_remark = "userMemo";
     const std::string UserData::_key_reg_time = "userCTime";
 
-    UserData::UserData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const RemoveCache::ptr &sync)
+    UserData::UserData(odb::transaction& mtx, const std::shared_ptr<sw::redis::Redis>& redis, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(redis)
         , _sync(sync) {}
@@ -119,7 +119,7 @@ namespace ssy_videoplayer_data{
             updateToDB(user);
             
             //4. 进行缓存同步
-            _sync->syncCache({getCacheKey(uid)});
+            _sync->sync(getCacheKey(uid));
             
             //5. 返回原来的头像文件ID
             if (old_avatar) {
@@ -146,7 +146,7 @@ namespace ssy_videoplayer_data{
             user->set_status(status);
             updateToDB(user);
             //4. 进行缓存同步
-            _sync->syncCache({getCacheKey(uid)});
+            _sync->sync(getCacheKey(uid));
         }catch (const vp_error::VPException &e) {
             throw ;
         }
@@ -170,7 +170,7 @@ namespace ssy_videoplayer_data{
             user->set_nickname(nickname);
             updateToDB(user);
             //4. 进行缓存同步
-            _sync->syncCache({getCacheKey(uid)});
+            _sync->sync(getCacheKey(uid));
         }catch (const vp_error::VPException& e) {
             throw ;
         }
@@ -238,7 +238,7 @@ namespace ssy_videoplayer_data{
             user->set_status(status);
             updateToDB(user);
             //3. 同步缓存
-            _sync->syncCache({getCacheKey(uid)});
+            _sync->sync(getCacheKey(uid));
         }catch (const vp_error::VPException& e) {
             throw ;
         }
