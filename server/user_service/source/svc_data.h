@@ -14,7 +14,7 @@ namespace svc_user {
         public:
             using ptr = std::shared_ptr<SvcData>;
 
-            SvcData(const ssy_odb::mysql_settings& ms, const ssy_redis::redis_settings& rs, const ssy_mq::MQClient::ptr& mq);
+            SvcData(const std::shared_ptr<sw::redis::Redis> &redis, const std::shared_ptr<odb::database> &mysql, const vp_sync::CacheSync::ptr& cache_sync);
 
             //临时用户登录数据处理: 生成会话ID,向数据库新增临时会话信息
             std::string tempLogin();
@@ -75,6 +75,6 @@ namespace svc_user {
             const int _code_length = 4;
             std::shared_ptr<sw::redis::Redis> _redis;
             std::shared_ptr<odb::database> _mysql;
-            ssy_videoplayer_data::RemoveCache::ptr _cache_sync;
+            vp_sync::CacheSync::ptr _cache_sync;
     };
 }

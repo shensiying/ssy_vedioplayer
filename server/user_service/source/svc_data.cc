@@ -5,11 +5,10 @@
 namespace svc_user{
 
 
-    SvcData::SvcData(const ssy_odb::mysql_settings& ms, const ssy_redis::redis_settings& rs, const ssy_mq::MQClient::ptr& mq) {
-        _mysql = ssy_odb::DBFactory::mysql(ms);
-        _redis = ssy_redis::RedisFactory::create(rs);
-        _cache_sync = ssy_videoplayer_data::RemoveCacheFactory::create(mq, _redis);
-    }
+    SvcData::SvcData(const std::shared_ptr<sw::redis::Redis> &redis, const std::shared_ptr<odb::database> &mysql, const vp_sync::CacheSync::ptr& cache_sync)  
+        : _redis(redis)
+        , _mysql(mysql)
+        , _cache_sync(cache_sync) {}
 
     //临时用户登录数据处理: 生成会话ID,向数据库新增临时会话信息
     std::string SvcData::tempLogin() {

@@ -1,7 +1,12 @@
+#pragma once
+
+
+
 #include <ssy_scaffold/etcd.h>
 #include <ssy_scaffold/log.h>
 #include "svc_rpc.h"
 #include "svc_data.h"
+#include "svc_sync.h"
 
 namespace svc_user {
     class UserServer {
@@ -31,7 +36,8 @@ namespace svc_user {
             UserServerBuilder& withRegistrySettings(const registry_settings& reg_settings);
             UserServerBuilder& withMysqlSettings(const ssy_odb::mysql_settings& mysql_settings);
             UserServerBuilder& withRedisSettings(const ssy_redis::redis_settings& redis_settings);
-            UserServerBuilder& withMqDeclareSettings(const std::string& declare_settings);
+            UserServerBuilder& withMqDelCacheSettings(const std::string& declare_settings);
+            UserServerBuilder& withMqDelFileSettings(const std::string& declare_settings);
             UserServerBuilder& withEmailSettings(const ssy_mail::mail_settings& mail_settings);
             UserServer::ptr build();
 
@@ -41,7 +47,8 @@ namespace svc_user {
             registry_settings _reg_settings;
             ssy_odb::mysql_settings _mysql_settings;
             ssy_redis::redis_settings _redis_settings;
-            ssy_mq::declare_settings _mq_settings;
+            ssy_mq::declare_settings _del_cache_settings;
+            ssy_mq::declare_settings _del_file_settings;
             ssy_mail::mail_settings _mail_settings;
     };
 } // namespace svc_user

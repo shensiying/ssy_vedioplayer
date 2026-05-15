@@ -37,7 +37,8 @@ DEFINE_string(redis_host, "169.254.128.1", "redis服务器地址");
 DEFINE_string(redis_passwd, "123456", "redis密码");
 DEFINE_string(redis_user, "default", "redis用户名");
 
-DEFINE_string(delete_queue_info, R"({"exchange": "delete_file_exchange", "type": "direct", "queue": "delete_file_queue", "binding_key": "delete_file_queue"})", "删除文件队列信息");
+DEFINE_string(delete_file_queue_info, R"({"exchange": "delete_file_exchange", "type": "direct", "queue": "delete_file_queue", "binding_key": "delete_file_queue"})", "删除文件队列信息");
+DEFINE_string(delete_cache_queue_info, R"({"exchange": "delete_cache_exchange", "type": "delayed", "queue": "delete_cache_queue", "binding_key": "delete_cache_queue", "delayed_ttl":3})", "删除缓存队列信息");
 
 DEFINE_string(mail_username, "m15667077891@163.com", "邮箱用户名");
 DEFINE_string(mail_password, "FJgVb36mCLJbcHgG", "邮箱密码或授权码");
@@ -114,7 +115,8 @@ int main(int argc, char *argv[]) {
         .withRegistrySettings(reg_settings)
         .withMysqlSettings(msettings)
         .withRedisSettings(rsettings)
-        .withMqDeclareSettings(FLAGS_delete_queue_info)
+        .withMqDelCacheSettings(FLAGS_delete_cache_queue_info)
+        .withMqDelFileSettings(FLAGS_delete_file_queue_info)
         .withEmailSettings(esettings)
         .build();
     //启动服务
