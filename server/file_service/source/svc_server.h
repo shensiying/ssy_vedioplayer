@@ -5,7 +5,7 @@
 #include "svc_rpc.h"
 #include "svc_data.h"
 #include "svc_mq.h"
-
+#include "svc_sync.h"
 
 namespace svc_file {
     class FileServerBuilde;
@@ -42,7 +42,7 @@ namespace svc_file {
             FileServerBuilder& withRegistrySettings(const registry_settings& reg_settings);
             FileServerBuilder& withMysqlSettings(const ssy_odb::mysql_settings& mysql_settings);
             FileServerBuilder& withRedisSettings(const ssy_redis::redis_settings& redis_settings);
-            FileServerBuilder& withMqDelFileSettings(const std::string &declare_settings);
+            FileServerBuilder& withMqDelFileSettings(const std::string& declare_settings);
             FileServerBuilder& withMqDelCacheSettings(const std::string& declare_settings);
             FileServerBuilder& withFdfsSettings(const ssy_fastdfs::fastdfs_settings& fdfs_settings);
             FileServer::ptr build();

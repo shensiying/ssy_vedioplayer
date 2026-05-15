@@ -77,10 +77,10 @@ namespace svc_file {
 
         //1. 基于mq_url构造MQClient对象
         auto mq_client = ssy_mq::MQFactory::create<ssy_mq::MQClient>(_mq_url);
-        auto del_cache = std::make_shared<ssy_videoplayer_data::RemoveCache>(mq_client, redis);
+        auto del_cache = std::make_shared<CacheDelete>(redis, mq_client, _del_cache_settings);
 
         //2. 基于mysql_settings & redis_settings & mq_client 构造SvcData对象
-        auto svc_data = std::make_shared<SvcData>(_mysql_settings, _redis_settings, mq_client);
+        auto svc_data = std::make_shared<SvcData>(redis, mysql, del_cache);
 
         //3. 基于fdfs_settings初始化FASTDFS客户端全局配置
         ssy_fastdfs::FastdfsClient::init(_fdfs_settings);

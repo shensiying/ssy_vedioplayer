@@ -1,67 +1,70 @@
 #include "svc_data.h"
 
+
 namespace svc_file {
-
-    SvcData::SvcData(const ssy_odb::mysql_settings& ms, 
-                    const ssy_redis::redis_settings& rs,
-                    const ssy_mq::MQClient::ptr& mq) {
-        _mysql = ssy_odb::DBFactory::mysql(ms);
-        _redis = ssy_redis::RedisFactory::create(rs);
-        _cache_sync = ssy_videoplayer_data::RemoveCacheFactory::create(mq, _redis);
-    }
-
-    std::optional<std::string> SvcData::getSessionUser(const std::string& session_id) {
+    SvcData::SvcData(const std::shared_ptr<sw::redis::Redis>& redis,
+                    const std::shared_ptr<odb::database>& mysql,
+                    const vp_sync::CacheSync::ptr& cache_sync)
+        : _redis(redis)
+        , _mysql(mysql)
+        , _cache_sync(cache_sync) {}
+        
+    std::string SvcData::getSessionUser(const std::string& session_id) {
+        std::string res;
         try {
             odb::transaction mtx(_mysql->begin());
             auto rtx = _redis->transaction(false, false);
-            
             ssy_videoplayer_data::SessionData tbl_session(mtx, rtx, _cache_sync);
             auto ss = tbl_session.selectBySid(session_id);
             mtx.commit();
-            if (ss) return *ss->user_id();
-        }catch (std::exception &e) {
-            ERR("获取session:{}信息异常: {}", session_id, e.what());
+            if (!ss || !ss->user_id()) {
+                throw vp_error::VPException(vp_error::VpError::INVALID_SESSION);
+            }
+            res = *ss->user_id();
+        }catch(const vp_error::VPException &e) {
+            throw;
+        }catch (const std::exception &e) {
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
         }
-        return std::optional<std::string>();
+        return res;
     }
-        
-    bool SvcData::newFileMeta(ssy_videoplayer_data::File& file) {
+
+    void SvcData::newFileMeta(ssy_videoplayer_data::File& file) {
         try {
             odb::transaction mtx(_mysql->begin());
             ssy_videoplayer_data::FileData tbl_file(mtx);
             tbl_file.insert(file);
             mtx.commit();
-        }catch (std::exception& e) {
+        }catch (std::exception &e) {
             ERR("新增文件信息异常: {}", e.what());
-            return false;
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
         }
-        return true;
     }
-
-    bool SvcData::removeFileMeta(const std::string& file_id) {
+    void SvcData::removeFileMeta(const std::string &file_id) {
         try {
             odb::transaction mtx(_mysql->begin());
-
             ssy_videoplayer_data::FileData tbl_file(mtx);
             tbl_file.remove(file_id);
             mtx.commit();
-            return true;
-        } catch (std::exception& e) {
-            ERR("删除文件信息异常: {}", e.what());
+        } catch (std::exception &e) {
+            ERR("删除文件信息异常: {} - {}", e.what(), file_id);
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
         }
-        return false;
     }
-
-    ssy_videoplayer_data::File::ptr SvcData::getFileMeta(const std::string& file_id) {
+    ssy_videoplayer_data::File::ptr SvcData::getFileMeta(const std::string &file_id) {
+        ssy_videoplayer_data::File::ptr file;
         try {
             odb::transaction mtx(_mysql->begin());
             ssy_videoplayer_data::FileData tbl_file(mtx);
-            auto file = tbl_file.selectById(file_id);
+            file = tbl_file.selectById(file_id);
             mtx.commit();
-            return file;
-        }catch (std::exception& e) {
-            ERR("查询文件信息异常: {}", e.what());
+            if (!file) {
+                throw vp_error::VPException(vp_error::VpError::FILE_NOT_EXIST);
+            }
+        }catch (std::exception &e) {
+            ERR("查询文件信息异常: {} - {}", e.what(), file_id);
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
         }
-        return nullptr;
+        return file;
     }
 }
