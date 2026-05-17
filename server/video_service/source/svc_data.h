@@ -15,6 +15,7 @@
 
 #include <base.pb.h>
 #include <message.pb.h>
+#include "svc_sync.h"
 
 namespace svc_video {
 
@@ -24,9 +25,8 @@ namespace svc_video {
             SvcData(const std::shared_ptr<sw::redis::Redis>& redis, 
                     const std::shared_ptr<odb::database>& mysql,
                     const ssy_elastic::ESClient::ptr& es_client,
-                    const ssy_videoplayer_data::CacheSync::ptr& cache_to_db_sync,
-                    const ssy_videoplayer_data::CacheSync::ptr& cache_delete_sync,
-                    const ssy_videoplayer_data::RemoveCache::ptr& del_sync,
+                    const vp_sync::CacheSync::ptr& cache_to_db_sync,
+                    const vp_sync::CacheSync::ptr& cache_delete_sync,
                     const ssy_mq::Publisher::ptr& del_file_publisher,
                     const ssy_mq::Publisher::ptr& transcode_publisher);
 
@@ -49,8 +49,7 @@ namespace svc_video {
             std::vector<api_message::VideoInfo> getSearchPageList(const std::string& search_key, size_t page, size_t count);
             std::vector<api_message::VideoInfo> getStatusPageList(ssy_videoplayer_data::VideoStatus status, size_t page, size_t count, size_t* total);
             
-            static void deleteSync(std::shared_ptr<sw::redis::Redis> redis, const char* body, size_t len);
-            static void cacheToDBSync(std::shared_ptr<sw::redis::Redis> redis, std::shared_ptr<odb::database> mysql, ssy_videoplayer_data::CacheSync::ptr del_cache, const char* body, size_t len);
+           
 
         private:
             std::string getSessionUser(const std::string &ssid, odb::transaction &mtx, sw::redis::Transaction &rtx);
@@ -61,9 +60,9 @@ namespace svc_video {
             std::shared_ptr<sw::redis::Redis> _redis;
             std::shared_ptr<odb::database> _mysql;
             ssy_elastic::ESClient::ptr _es_client;
-            ssy_videoplayer_data::CacheSync::ptr _cache_to_db_sync;     // 视频缓存同步到数据库
-            ssy_videoplayer_data::CacheSync::ptr _cache_delete_sync;    // 视频缓存删除
-            ssy_videoplayer_data::RemoveCache::ptr _del_sync;
+            vp_sync::CacheSync::ptr _cache_to_db_sync;     // 视频缓存同步到数据库
+            vp_sync::CacheSync::ptr _cache_delete_sync;    // 视频缓存删除
+
             ssy_mq::Publisher::ptr _del_file_publisher;
             ssy_mq::Publisher::ptr _transcode_publisher;
     };

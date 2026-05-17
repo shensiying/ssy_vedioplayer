@@ -5,9 +5,8 @@ namespace svc_video {
     SvcData::SvcData(const std::shared_ptr<sw::redis::Redis> &redis, 
                     const std::shared_ptr<odb::database> &mysql,
                     const ssy_elastic::ESClient::ptr &es_client,
-                    const ssy_videoplayer_data::CacheSync::ptr &cache_to_db_sync,
-                    const ssy_videoplayer_data::CacheSync::ptr &cache_delete_sync,
-                    const ssy_videoplayer_data::RemoveCache::ptr &del_sync,
+                    const vp_sync::CacheSync::ptr &cache_to_db_sync,
+                    const vp_sync::CacheSync::ptr &cache_delete_sync,
                     const ssy_mq::Publisher::ptr &del_file_publisher,
                     const ssy_mq::Publisher::ptr &transcode_publisher)
         : _redis(redis)
@@ -15,12 +14,11 @@ namespace svc_video {
         , _es_client(es_client)
         , _cache_to_db_sync(cache_to_db_sync)
         , _cache_delete_sync(cache_delete_sync)
-        , _del_sync(del_sync)
         , _del_file_publisher(del_file_publisher)
         , _transcode_publisher(transcode_publisher) {}
         
     std::string SvcData::getSessionUser(const std::string& ssid, odb::transaction& mtx, sw::redis::Transaction& rtx) {
-        ssy_videoplayer_data::SessionData sd(mtx, rtx, _del_sync);
+        ssy_videoplayer_data::SessionData sd(mtx, rtx, _cache_delete_sync);
         auto ss = sd.selectBySid(ssid);
         if (!ss) {
             ERR("会话信息不存在: {}", ssid);
@@ -299,7 +297,7 @@ namespace svc_video {
             std::string cur_uid = getSessionUser(ssid, mtx, rtx);
             
             //3. 判断操作用户是否是管理员
-            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _del_sync);
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_delete_sync);
             bool ret = uird.hasIdentify(cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
             if (ret == false) {
                 ERR("当前用户不是管理员: {}-{}", ssid, cur_uid);
@@ -307,7 +305,7 @@ namespace svc_video {
             }
             
             //4. 判断该管理员是否是启用状态
-            ssy_videoplayer_data::UserData ud(mtx, _redis, _del_sync);
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_delete_sync);
             ret = ud.isEnable(cur_uid);
             if (ret == false) {
                 ERR("当前用户不处于启用状态: {}-{}", ssid, cur_uid);
@@ -361,7 +359,7 @@ namespace svc_video {
             std::string cur_uid = getSessionUser(ssid, mtx, rtx);
             
             //3. 判断操作用户是否是管理员
-            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _del_sync);
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_delete_sync);
             bool ret = uird.hasIdentify(cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
             if (ret == false) {
                 ERR("当前用户不是管理员: {}-{}", ssid, cur_uid);
@@ -369,7 +367,7 @@ namespace svc_video {
             }
             
             //4. 判断该管理员是否是启用状态
-            ssy_videoplayer_data::UserData ud(mtx, _redis, _del_sync);
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_delete_sync);
             ret = ud.isEnable(cur_uid);
             if (ret == false) {
                 ERR("当前用户不处于启用状态: {}-{}", ssid, cur_uid);
@@ -420,7 +418,7 @@ namespace svc_video {
             std::string cur_uid = getSessionUser(ssid, mtx, rtx);
             
             //3. 判断操作用户是否是管理员
-            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _del_sync);
+            ssy_videoplayer_data::UserIdentifyRoleData uird(mtx, rtx, _cache_delete_sync);
             bool ret = uird.hasIdentify(cur_uid, ssy_videoplayer_data::IdentifyType::ADMIN);
             if (ret == false) {
                 ERR("当前用户不是管理员: {}-{}", ssid, cur_uid);
@@ -428,7 +426,7 @@ namespace svc_video {
             }
             
             //4. 判断该管理员是否是启用状态
-            ssy_videoplayer_data::UserData ud(mtx, _redis, _del_sync);
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_delete_sync);
             ret = ud.isEnable(cur_uid);
             if (ret == false) {
                 ERR("当前用户不处于启用状态: {}-{}", ssid, cur_uid);
@@ -482,7 +480,7 @@ namespace svc_video {
             uids.insert(it.second->uploader_uid());
         }
 
-        ssy_videoplayer_data::UserData ud(mtx, _redis, _del_sync);
+        ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_delete_sync);
         auto user_list = ud.getListById(uids);
 
         // 组织响应进行返回
@@ -495,7 +493,7 @@ namespace svc_video {
             auto user = user_list[video->uploader_uid()];
 
             //获取视频统计数据
-            ssy_videoplayer_data::VideoCountData vcd(mtx, rtx, _cache_delete_sync);
+            ssy_videoplayer_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
             auto count = vcd.getCount(vid);
             if (!count) {
                 WRN("未找到视频统计信息: {}", vid);
@@ -687,7 +685,7 @@ namespace svc_video {
                     uids.insert(video->auditor_uid().get());
                 }
             }
-            ssy_videoplayer_data::UserData ud(mtx, _redis, _del_sync);
+            ssy_videoplayer_data::UserData ud(mtx, _redis, _cache_delete_sync);
             auto user_list = ud.getListById(uids);
             
             //4. 组织响应进行返回
@@ -707,7 +705,7 @@ namespace svc_video {
                     auditor_user = user_list[video->auditor_uid().get()];
                 }
                 //获取视频统计数据
-                ssy_videoplayer_data::VideoCountData vcd(mtx, rtx, _cache_delete_sync);
+                ssy_videoplayer_data::VideoCountData vcd(mtx, rtx, _cache_to_db_sync);
                 auto count = vcd.getCount(video->video_id());
                 if (!count) {
                     WRN("未找到视频统计信息: {}", video->video_id());
@@ -769,31 +767,5 @@ namespace svc_video {
         }
     }
 
-    void SvcData::deleteSync(std::shared_ptr<sw::redis::Redis> redis, const char* body, size_t len) {
-        api_message::DeleteCacheMsg message;
-        if(!message.ParseFromArray(body, len)) {
-            ERR("队列消息反序列化失败!");
-            return;
-        }
-        int sz = message.key_size();
-        for (int i = 0; i < sz; i++) {
-            std::string key = message.key(i);
-            redis->del(key);
-            DBG("收到缓存同步的延迟消息: {}", key);
-        }
-    }
 
-    void SvcData::cacheToDBSync(std::shared_ptr<sw::redis::Redis> redis, std::shared_ptr<odb::database> mysql, ssy_videoplayer_data::CacheSync::ptr del_cache, const char* body, size_t len) {
-        api_message::CacheToDBMsg message;
-        if(!message.ParseFromArray(body, len)) {
-            ERR("队列消息反序列化失败!");
-            return;
-        }
-        int sz = message.video_id_size();
-        for (int i = 0; i < sz; i++) {
-            std::string video_id = message.video_id(i);
-            DBG("收到缓存同步到数据库的延迟消息: {}", video_id);
-            ssy_videoplayer_data::VideoCountData::syncCacheToDB(video_id, mysql, redis, del_cache);
-        }
-    }
 }
