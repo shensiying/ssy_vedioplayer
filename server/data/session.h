@@ -16,6 +16,7 @@ namespace ssy_videoplayer_data{
             using ptr = std::shared_ptr<SessionData>;
             //db 是database操作句柄创建事务对象所构造的db对象
             //redis是redis操作句柄创建的事务对象所构造的redis对象
+            SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx);
             SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, vp_sync::CacheSync::ptr& sync);
             // 1. 向数据库新增会话
             void insert(Session& session);

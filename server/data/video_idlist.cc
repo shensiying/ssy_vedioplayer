@@ -114,10 +114,13 @@ namespace ssy_videoplayer_data{
             for (auto& r : list) {
                 video_info[r.video_id] = (size_t)boost::posix_time::to_time_t(r.order_field);
             }
-            // 3. 添加缓存
-            _redis.zadd(key, video_info.begin(), video_info.end());
-            // 4. 设置过期时间
-            _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            
+            if(video_info.empty() == false) {
+                // 3. 添加缓存
+                _redis.zadd(key, video_info.begin(), video_info.end());
+                // 4. 设置过期时间
+                _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            }
         }catch (const sw::redis::Error &e) {
             ERR("向缓存添加主页视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -381,23 +384,26 @@ namespace ssy_videoplayer_data{
     }
 
     void VideoIdListData::insertUserPageListToCache(const std::string& uid, const std::vector<VideoUserPlayIdList>& list) {
-         // 1. 获取缓存key
-         std::string key = getUserPageKey(uid);
-         try {
-             // 2. 组织数据
-             std::unordered_map<std::string, double> video_info;
-             for (auto &r : list) {
-                 video_info[r.video_id] = r.order_field;
-             }
-             // 3. 添加缓存
-             _redis.zadd(key, video_info.begin(), video_info.end());
-             // 4. 设置过期时间
-             _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
-         }catch (const sw::redis::Error &e) {
-             ERR("向缓存添加用户视频列表失败: {}-{}", key, e.what());
-             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
-         }
+        // 1. 获取缓存key
+        std::string key = getUserPageKey(uid);
+        try {
+            // 2. 组织数据
+            std::unordered_map<std::string, double> video_info;
+            for (auto &r : list) {
+                video_info[r.video_id] = r.order_field;
+            }
+            if(video_info.empty() == false) {
+                // 3. 添加缓存
+                _redis.zadd(key, video_info.begin(), video_info.end());
+                // 4. 设置过期时间
+                _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            }
+        }catch (const sw::redis::Error &e) {
+            ERR("向缓存添加用户视频列表失败: {}-{}", key, e.what());
+            throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
+        }
     }
+    
     void VideoIdListData::insertCatgoryPageListToCache(unsigned int catgory_type, const std::vector<VideoCatgoryPlayIdList>& list) {
         // 1. 获取缓存key
         std::string key = getCatgoryPageKey(catgory_type);
@@ -407,10 +413,12 @@ namespace ssy_videoplayer_data{
             for (auto &r : list) {
                 video_info[r.video_id] = r.order_field;
             }
-            // 3. 添加缓存
-            _redis.zadd(key, video_info.begin(), video_info.end());
-            // 4. 设置过期时间
-            _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            if(video_info.empty() == false) {
+                // 3. 添加缓存
+                _redis.zadd(key, video_info.begin(), video_info.end());
+                // 4. 设置过期时间
+                _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            }
         }catch (const sw::redis::Error &e) {
             ERR("向缓存添加分类视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);
@@ -426,10 +434,12 @@ namespace ssy_videoplayer_data{
             for (auto &r : list) {
                 video_info[r.video_id] = r.order_field;
             }
-            // 3. 添加缓存
-            _redis.zadd(key, video_info.begin(), video_info.end());
-            // 4. 设置过期时间
-            _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            if(video_info.empty() == false) {
+                // 3. 添加缓存
+                _redis.zadd(key, video_info.begin(), video_info.end());
+                // 4. 设置过期时间
+                _redis.expire(key, _expire_time + ssy_util::Random::number(0, _expire_time));
+            }
         }catch (const sw::redis::Error &e) {
             ERR("向缓存添加标签视频列表失败: {}-{}", key, e.what());
             throw vp_error::VPException(vp_error::VpError::REDIS_OP_FAILED);

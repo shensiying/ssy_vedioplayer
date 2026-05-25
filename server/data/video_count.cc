@@ -21,6 +21,7 @@ namespace ssy_videoplayer_data{
         count = getCountFromDB(vid);
         if (count) {
             insertCountToCache(vid, count);
+            syncCacheToDB(vid);
         }
         return count;
     }

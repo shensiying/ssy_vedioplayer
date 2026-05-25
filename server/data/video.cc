@@ -210,4 +210,34 @@ namespace ssy_videoplayer_data{
         //3. 发布延迟同步删除消息
         _cache_sync->sync(key);
     }
+
+
+
+    VideoDBData::VideoDBData(odb::transaction& mtx)
+        : _mysql(mtx.database()) {}
+
+    Video::ptr VideoDBData::get(const std::string& vid) {
+        try {
+            typedef odb::query<Video> Query;
+            Video::ptr result(_mysql.query_one<Video>(Query::video_id == vid));
+            if (!result) {
+                ERR("从数据库获取视频信息失败: {}", vid);
+                throw vp_error::VPException(vp_error::VpError::VIDEO_NOT_EXISTS);
+            }
+            return result;
+        }catch (const odb::exception &e) {
+
+            ERR("从数据库获取视频信息失败: {}", e.what());
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
+        }
+    }
+    
+    void VideoDBData::set(Video::ptr& video) {
+        try {
+            _mysql.update(*video);
+        }catch (const odb::exception &e) {
+            ERR("更新视频信息到数据库失败: {}", e.what());
+            throw vp_error::VPException(vp_error::VpError::DATABASE_OP_FAILED);
+        }
+    }
 }

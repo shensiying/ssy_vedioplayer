@@ -4,6 +4,11 @@
 namespace ssy_videoplayer_data{
     const size_t UserIdentifyRoleData::_expire_time = 3600;
     const std::string UserIdentifyRoleData::_prefix = "user_identify_role_";
+    
+    UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx)
+        : _mysql(mtx.database())
+        , _redis(rtx.redis()) {}
+
     UserIdentifyRoleData::UserIdentifyRoleData(odb::transaction& mtx, sw::redis::Transaction& rtx, const vp_sync::CacheSync::ptr& sync)
         : _mysql(mtx.database())
         , _redis(rtx.redis())

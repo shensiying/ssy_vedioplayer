@@ -7,6 +7,10 @@ namespace ssy_videoplayer_data{
     const std::string SessionData::_field_session_id = "sessionId";
     const std::string SessionData::_field_user_id = "userId";
 
+    SessionData::SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx)
+        : _db(mtx.database())
+        , _redis(rtx.redis()) {}
+
     SessionData::SessionData(odb::transaction& mtx, sw::redis::Transaction& rtx, vp_sync::CacheSync::ptr& sync)
         : _db(mtx.database())
         , _redis(rtx.redis())
