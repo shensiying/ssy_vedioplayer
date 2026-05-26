@@ -1,7 +1,9 @@
 #pragma once
 #include "svc_data.h"
+#include <ssy_scaffold/util.h>
 #include <ssy_scaffold/mq.h>
 #include <ssy_scaffold/log.h>
+#include <ssy_scaffold/hls.h>
 #include <ssy_scaffold/fastdfs.h>
 
 namespace svc_file {
@@ -17,7 +19,8 @@ namespace svc_file {
         private:
             //订阅队列消息的回调处理函数：接收消息获取文件ID，删除文件数据和文件元信息
             void callback(const char *body, size_t len); 
-
+            void remove_subfile(const std::string& path);
+            
         private:
             //业务层数据操作对象：获取/删除/新增文件元数据
             SvcData::ptr _svc_data;

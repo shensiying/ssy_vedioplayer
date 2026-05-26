@@ -1,5 +1,7 @@
-#include <functional>
 #include <message.pb.h>
+#include <functional>
+#include <filesystem>
+
 #include "svc_mq.h"
 
 
@@ -34,12 +36,58 @@ namespace svc_file {
                     continue;
                 }
                 std::string path = file->path();
+                // 对于一个视频来说，需要删除他的m3u8文件和ts视频分片文件
+                remove_subfile(path);  
                 ssy_fastdfs::FastdfsClient::remove(path);
+                
                 _svc_data->removeFileMeta(msg.file_id(i));
                 DBG("文件删除完毕: {}- {}", msg.file_id(i), path);
             }
         } catch (const std::exception& e) {
             ERR("文件删除消息处理异常: {}", e.what());
         }
+    }
+
+    void FileRemoveMQ::remove_subfile(const std::string& path) {
+
+        //1. 判断后缀是否是 .m3u8
+        std::string ext = std::filesystem::path(path).extension();
+        if (ext != ".m3u8") { 
+            return; 
+        }
+        DBG("要删除的文件是一个M3U8文件, 需要优先删除子文件: {}", path);
+
+        //2. 下载文件到本地 进行m3u8文件解析，获取所有ts文件路径
+        std::string tmp_path = "./" + ssy_util::Random::code();
+        bool ret = ssy_fastdfs::FastdfsClient::download_to_file(path, tmp_path);
+        if (ret == false) {
+            ERR("从FDFS下载文件失败: {}", path);
+            return;
+        }
+        ssyhls::M3U8Info m3u8(tmp_path);
+        m3u8.parse();
+        auto ts_pieces = m3u8.pieces();
+
+        //3. 遍历子文件ID，删除子文件以及子文件的元信息
+        for (auto& piece : ts_pieces) {
+            // 1. 解析获取文件ID
+            std::string url = piece.second;
+            std::string file_id = url.substr(url.find_last_of("=") + 1);
+            DBG("删除子文件: {}", file_id);
+
+            // 2. 通过文件ID，获取文件元信息
+            auto file = _svc_data->getFileMeta(file_id);
+            if (!file) {
+                ERR("文件ID[{}]不存在！", file_id);
+                continue;
+            }
+            std::string sub_path = file->path();
+            // 3. 通过元信息中的文件path，删除FDFS上的文件
+            ssy_fastdfs::FastdfsClient::remove(sub_path);
+            // 4. 删除文件元信息
+            _svc_data->removeFileMeta(file_id);
+        }
+        // 5. 删除本地临时文件
+        std::filesystem::remove(tmp_path);
     }
 }
