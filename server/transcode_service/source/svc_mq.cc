@@ -12,6 +12,7 @@ namespace svc_transcode {
         : _access_url(access_url)
         , _temp_path(temp_path)
         , _svc_data(svc_data)
+        , _worker(std::make_shared<SvcWorker>())
         , _transcoder(transcoder)
     {
         std::filesystem::create_directories(_temp_path);
@@ -95,6 +96,7 @@ namespace svc_transcode {
 
             //8. 将m3u8文件的存储路径，更新到文件元信息中（并修改文件mime）
             file->set_path(*m3u8_remote_path);
+            file->set_size(std::filesystem::file_size(m3u8_path));
             file->set_mime("application/x-mpegURL");
             _svc_data->setFile(file);
             
@@ -127,7 +129,10 @@ namespace svc_transcode {
         }
         for (int i = 0; i < msg.video_id_size(); i++) {
             std::string video_id = msg.video_id(i);
-            transcode(video_id);
+            // transcode(video_id);
+            auto task = std::bind(&TranscodeMQ::transcode, this, video_id);
+            _worker->addTask(std::move(task));
+            DBG("视频转码任务添加成功: {}", video_id);
         }
     }
 }
