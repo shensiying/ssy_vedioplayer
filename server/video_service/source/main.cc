@@ -15,8 +15,8 @@ DEFINE_string(mq_url, "amqp://admin:123456@169.254.128.1:5672/", "消息队列�
 DEFINE_string(es_url, "http://elastic:123456@169.254.128.1:9200/", "搜索引擎服务器地址");
 
 DEFINE_string(registry_center_addr, "http://169.254.128.1:2379", "注册中心地址");
-DEFINE_string(service_name, "user", "服务名称");
-DEFINE_string(service_addr, "169.254.128.1:9002", "服务地址");
+DEFINE_string(service_name, "video", "服务名称");
+DEFINE_string(service_addr, "169.254.128.1:9003", "服务地址");
 
 DEFINE_int32(mysql_port, 3306, "mysql端口");
 DEFINE_int32(mysql_connection_pool_size, 5, "mysql连接池大小");

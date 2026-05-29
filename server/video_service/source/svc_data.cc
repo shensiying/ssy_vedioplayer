@@ -210,8 +210,9 @@ namespace svc_video {
             vcd.updateVideoPlayCount(vid, 1);
 
             // 4. 更新用户视频播放量
+            
             ssy_videoplayer_data::UserCountData ucd(mtx, _redis);
-            ucd.updatePlayCount(video->uploader_uid(), 1);
+            ucd.updatePlayCount(video->uploader_uid(), 1); 
 
             // 5. 提交事务
             mtx.commit();

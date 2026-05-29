@@ -338,7 +338,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string& rid = request->requestid();
         const std::string& ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
         std::optional<std::string> user_id;
         if (request->has_userid()) {
@@ -379,7 +379,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string &rid = request->requestid();
         const std::string &ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
         ssy_videoplayer_data::VideoStatus status = (ssy_videoplayer_data::VideoStatus)request->videostatus();
 
@@ -419,7 +419,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string &rid = request->requestid();
         const std::string &ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
 
         //3. 处理请求
@@ -456,7 +456,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string &rid = request->requestid();
         const std::string &ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
         const auto catgory_id = request->videotypeid();
 
@@ -494,7 +494,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string &rid = request->requestid();
         const std::string &ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
         const auto tag_id = request->videotag();
 
@@ -531,7 +531,7 @@ namespace svc_video {
         //2. 提取请求要素
         const std::string &rid = request->requestid();
         const std::string &ssid = request->sessionid();
-        const auto page_index = request->pageindex();
+        const auto page_index = request->pageindex() - 1;
         const auto page_count = request->pagecount();
         const auto search_key = request->searchkey();
 
