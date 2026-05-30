@@ -21,7 +21,7 @@ DEFINE_string(transcode_queue_info, R"({"exchange": "hls_transcode_exchange", "t
 
 DEFINE_int32(hls_time, 10, "HLS分片时长");
 DEFINE_string(hls_play_type, "vod", "HLS播放类型");
-DEFINE_string(hls_base_url, "http://169.254.128.1:9000/HttpService/downloadVideo/", "HLS播放类型");
+DEFINE_string(hls_base_url, "/HttpService/downloadVideo/?fileId=", "HLS播放类型");
 
 DEFINE_string(fdfs_tracker_host, "169.254.128.1:22122", "FASTDFS服务器地址");
 
