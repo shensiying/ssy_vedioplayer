@@ -57,7 +57,7 @@ namespace svc_user{
     //获取验证码: 生成验证码和验证码ID,添加验证码信息缓存; 返回验证码ID
     void SvcData::getVCode(const std::string& ssid, std::string& cid, std::string& code, const std::string& email) {
         cid = ssy_util::Random::code();
-        code = ssy_util::Random::code(_code_length);
+        code = ssy_util::Random::code(_code_length, ssy_util::UuidType::DIGIT);
         try {
 
             ssy_videoplayer_data::VerifyCodeData vcd(_redis);

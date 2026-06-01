@@ -72,7 +72,7 @@ namespace svc_user {
             ssy_videoplayer_data::StatusIdentifyUser::ptr getAdmin(const std::string& ssid, const std::string& email);
 
         private:
-            const int _code_length = 4;
+            const int _code_length = 6;
             std::shared_ptr<sw::redis::Redis> _redis;
             std::shared_ptr<odb::database> _mysql;
             vp_sync::CacheSync::ptr _cache_sync;
